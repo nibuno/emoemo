@@ -1,15 +1,6 @@
 import { useEffect, useRef } from "react";
 import { renderTextToCanvas } from "../utils/textRenderer";
 
-/** HEXカラーを指定割合だけ暗くする */
-function darkenHex(hex: string, amount: number = 0.25): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const d = (v: number) => Math.round(v * (1 - amount)).toString(16).padStart(2, '0');
-  return `#${d(r)}${d(g)}${d(b)}`;
-}
-
 interface Font {
   value: string;
   label: string;
@@ -69,33 +60,35 @@ function FontCard({
 
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-pressed={isSelected}
       className={`
-        flex flex-col items-center gap-1 p-1.5 rounded-lg border-2 bg-white
-        transition-all duration-150 select-none
+        relative flex flex-col items-center gap-1 p-1.5 rounded-xl bg-white
+        transition-shadow duration-150 select-none
+        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900
         ${isSelected
-          ? 'shadow-md'
-          : 'border-gray-200 hover:border-[var(--card-hover)]'}
+          ? 'shadow-[inset_0_0_0_2.5px_#111827]'
+          : 'shadow-[inset_0_0_0_1.5px_#e5e7eb] hover:shadow-[inset_0_0_0_1.5px_#9ca3af]'}
       `}
-      style={{
-        '--card-hover': textColor,
-        ...(isSelected ? { borderColor: darkenHex(textColor) } : {}),
-      } as React.CSSProperties}
     >
       <canvas
         ref={canvasRef}
         data-transparent={backgroundColor === null}
-        className="rounded border border-gray-100"
-        style={{ width: 72, height: 72 }}
+        className="aspect-square w-full max-w-18 rounded-lg border border-gray-100"
       />
-      <span
-        className={`text-xs font-bold transition-colors ${
-          isSelected ? '' : 'text-gray-500'
-        }`}
-        style={isSelected ? { color: darkenHex(textColor) } : undefined}
-      >
+      <span className={`text-xs font-bold ${isSelected ? 'text-gray-900' : 'text-gray-500'}`}>
         {font.label}
       </span>
+      {isSelected && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-1.5 -right-1.5 grid h-[18px] w-[18px] place-items-center
+            rounded-full bg-gray-900 text-[11px] font-bold text-white"
+        >
+          ✓
+        </span>
+      )}
     </button>
   );
 }
@@ -106,7 +99,7 @@ function PreviewGrid({ text, textColor, backgroundColor, fonts, selectedFontInde
       <label className="block text-sm font-bold text-gray-700 mb-2 select-none">
         フォント
       </label>
-      <div className="grid grid-cols-6 gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {fonts.map((font, index) => (
           <FontCard
             key={font.value}

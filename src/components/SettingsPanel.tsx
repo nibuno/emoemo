@@ -1,10 +1,12 @@
+import Button from "./Button";
+import Segmented, { type SegmentedOption } from "./Segmented";
 import type { BackgroundMode } from "../types";
 
-const BACKGROUND_OPTIONS = [
+const BACKGROUND_OPTIONS: readonly SegmentedOption<BackgroundMode>[] = [
   { value: "white", label: "白" },
   { value: "dark", label: "黒" },
   { value: "transparent", label: "透明" },
-] as const;
+];
 
 interface ColorOption {
   value: string;
@@ -57,24 +59,20 @@ function SettingsPanel({
               onChange={(e) => onTextChange(e.target.value)}
               placeholder={"テキストを\n入力してね"}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+              className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm
                 focus:ring-2 focus:ring-gray-400 focus:border-transparent
                 resize-none"
             />
           </>
         )}
 
-        {/* おまかせボタン */}
-        <button
+        {/* おまかせは主役ではないので secondary */}
+        <Button
+          variant="secondary"
+          fullWidth
           onClick={onSurprise}
           disabled={surpriseDisabled}
-          className={`
-            ${showTextInput ? "mt-2" : ""} w-full px-4 py-2 rounded-lg text-sm font-semibold
-            flex items-center justify-center gap-2 transition-colors
-            ${surpriseDisabled
-              ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-              : 'bg-gray-900 text-white hover:bg-gray-700 active:scale-[0.99]'}
-          `}
+          className={showTextInput ? "mt-2" : ""}
         >
           {surpriseLoading ? (
             <>
@@ -87,7 +85,7 @@ function SettingsPanel({
           ) : (
             <>🎲 おまかせ</>
           )}
-        </button>
+        </Button>
         {surpriseError && (
           <p className="mt-1 text-xs text-red-600">{surpriseError}</p>
         )}
@@ -105,12 +103,14 @@ function SettingsPanel({
           {colorOptions.map((color) => (
             <button
               key={color.value}
+              type="button"
               onClick={() => onColorChange(color.value)}
+              aria-pressed={textColor === color.value}
               title={color.label}
-              className={`w-8 h-8 rounded-full transition-all ${
-                textColor === color.value
-                  ? 'ring-offset-2'
-                  : 'hover:scale-110'
+              aria-label={color.label}
+              className={`w-8 h-8 rounded-full transition-transform
+                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 ${
+                textColor === color.value ? '' : 'hover:scale-110'
               }`}
               style={{
                 backgroundColor: color.value,
@@ -125,23 +125,12 @@ function SettingsPanel({
 
       <fieldset>
         <legend className="mb-2 text-sm font-bold text-gray-700 select-none">背景</legend>
-        <div className="flex gap-1">
-          {BACKGROUND_OPTIONS.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onBackgroundChange(value)}
-              aria-pressed={background === value}
-              className={`min-w-12 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
-                background === value
-                  ? "bg-gray-900 text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          options={BACKGROUND_OPTIONS}
+          value={background}
+          onChange={onBackgroundChange}
+          label="背景"
+        />
       </fieldset>
     </div>
   );
