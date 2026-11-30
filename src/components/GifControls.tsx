@@ -32,7 +32,7 @@ function GifControls({
   );
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-start gap-3">
       <div className="flex items-center gap-3">
         <Button variant="secondary" size="sm" onClick={onTogglePlaying}>
           {isPlaying ? "一時停止" : "再生"}

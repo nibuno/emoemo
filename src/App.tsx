@@ -431,14 +431,25 @@ function App() {
           <ModeSwitcher mode={mode} onChange={handleModeChange} />
 
           {mode === "gif" && (
-            <GifFrames
-              frames={frames}
-              selectedIndex={selectedFrameIndex}
-              onSelect={setSelectedFrameIndex}
-              onTextChange={handleFrameTextChange}
-              onAdd={handleAddFrame}
-              onDelete={handleDeleteFrame}
-            />
+            <>
+              <GifFrames
+                frames={frames}
+                selectedIndex={selectedFrameIndex}
+                onSelect={setSelectedFrameIndex}
+                onTextChange={handleFrameTextChange}
+                onAdd={handleAddFrame}
+                onDelete={handleDeleteFrame}
+              />
+              <GifControls
+                isPlaying={gifPlayback.isPlaying}
+                onTogglePlaying={gifPlayback.togglePlaying}
+                tempoOptions={TEMPO_OPTIONS}
+                tempoIndex={tempoIndex}
+                onTempoChange={setTempoIndex}
+                currentIndex={gifPlayback.currentIndex}
+                frameCount={frames.length}
+              />
+            </>
           )}
 
           <TextInput
@@ -475,18 +486,6 @@ function App() {
         <div className="lg:sticky lg:top-8">
         <Section label="できあがり">
           <MainPreview frame={previewFrame} backgroundColor={backgroundColor} />
-
-          {mode === "gif" && (
-            <GifControls
-              isPlaying={gifPlayback.isPlaying}
-              onTogglePlaying={gifPlayback.togglePlaying}
-              tempoOptions={TEMPO_OPTIONS}
-              tempoIndex={tempoIndex}
-              onTempoChange={setTempoIndex}
-              currentIndex={gifPlayback.currentIndex}
-              frameCount={frames.length}
-            />
-          )}
 
           <ThemePreview
             frames={themePreviewFrames}
