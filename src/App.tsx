@@ -6,6 +6,7 @@ import ThemePreview from "./components/ThemePreview";
 import GifFrames from "./components/GifFrames";
 import GifPreview, { type TempoOption } from "./components/GifPreview";
 import ModeSwitcher, { type OutputMode } from "./components/ModeSwitcher";
+import Button from "./components/Button";
 import EmojiRain from "./components/EmojiRain";
 import { renderTextToCanvas } from "./utils/textRenderer";
 import { renderAnimatedGif } from "./utils/gifRenderer";
@@ -474,16 +475,13 @@ function App() {
         />
 
         {/* ダウンロード */}
-        <div className="flex flex-col items-center">
-          <button
+        <div className="flex flex-col items-center gap-1">
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
             onClick={handleDownload}
             disabled={!canDownload || isDownloading}
-            className={`
-              px-6 py-2.5 rounded-lg font-semibold text-sm flex items-center gap-2
-              ${canDownload && !isDownloading
-                ? 'text-white cursor-pointer active:scale-[0.98]'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'}
-            `}
             style={canDownload && !isDownloading
               ? { backgroundColor: textColor }
               : undefined}
@@ -494,9 +492,9 @@ function App() {
             {isDownloading
               ? "作成中..."
               : `${mode === "gif" ? "GIF" : "画像"}をダウンロード`}
-          </button>
+          </Button>
           {downloadError && (
-            <p className="mt-1 text-xs text-red-600">{downloadError}</p>
+            <p className="text-xs text-red-600">{downloadError}</p>
           )}
         </div>
 

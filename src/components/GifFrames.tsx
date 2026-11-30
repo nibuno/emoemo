@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { GifFrame } from "../types/gif";
+import Button from "./Button";
 
 interface GifFramesProps {
   frames: GifFrame[];
@@ -37,7 +38,7 @@ function FrameTextArea({
 
   return (
     <div
-      className={`min-w-0 flex flex-1 items-start gap-2 rounded-lg border px-3 py-2 transition-colors ${
+      className={`min-w-0 flex flex-1 items-start gap-2 rounded-xl border px-3 py-2 transition-colors ${
         isSelected
           ? "border-gray-900 bg-gray-50"
           : "border-gray-200 hover:border-gray-400"
@@ -74,14 +75,14 @@ function GifFrames({
           <span className="text-sm font-bold text-gray-700 select-none">コマ</span>
           <span className="text-xs text-gray-500">{frames.length} / {MAX_FRAMES}</span>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={onAdd}
           disabled={frames.length >= MAX_FRAMES}
-          className="rounded px-2 py-1 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
         >
           ＋ 追加
-        </button>
+        </Button>
       </div>
       <ol className="flex flex-col gap-2">
         {frames.map((frame, index) => (
@@ -93,16 +94,16 @@ function GifFrames({
               onSelect={() => onSelect(index)}
               onChange={(text) => onTextChange(index, text)}
             />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => onDelete(index)}
               tabIndex={-1}
               disabled={frames.length <= 2}
-              className="rounded p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-25"
               aria-label={`${index + 1}コマ目を削除`}
             >
               ×
-            </button>
+            </Button>
           </li>
         ))}
       </ol>

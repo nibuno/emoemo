@@ -1,0 +1,46 @@
+export interface SegmentedOption<T extends string | number> {
+  value: T;
+  label: string;
+}
+
+interface SegmentedProps<T extends string | number> {
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  /** スクリーンリーダー向けのグループ名 */
+  label: string;
+}
+
+/** どれか1つを選ぶ操作はこれに統一する。受け皿の中で白いつまみが動く */
+function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+}: SegmentedProps<T>) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-gray-100 p-1">
+      {options.map((option) => {
+        const isSelected = option.value === value;
+        return (
+          <button
+            key={String(option.value)}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => onChange(option.value)}
+            className={`min-h-8 whitespace-nowrap rounded-full px-4 text-sm font-bold transition-colors
+              focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gray-900 ${
+              isSelected
+                ? "bg-white text-gray-900 shadow-sm"
+                : "text-gray-500 hover:text-gray-900"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default Segmented;
