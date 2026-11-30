@@ -6,7 +6,8 @@ import ColorPanel from "./components/ColorPanel";
 import PreviewGrid from "./components/PreviewGrid";
 import ThemePreview from "./components/ThemePreview";
 import GifFrames from "./components/GifFrames";
-import GifPreview, { type TempoOption } from "./components/GifPreview";
+import MainPreview from "./components/MainPreview";
+import GifControls, { type TempoOption } from "./components/GifControls";
 import ModeSwitcher, { type OutputMode } from "./components/ModeSwitcher";
 import Button from "./components/Button";
 import EmojiRain from "./components/EmojiRain";
@@ -168,6 +169,14 @@ function App() {
   const selectedFrame = frames[selectedFrameIndex] ?? frames[0] ?? DEFAULT_GIF_FRAME;
   const { text, textColor, fontIndex: selectedFontIndex } = selectedFrame;
   const gifPlayback = useGifPlayback(mode === "gif" ? frames.length : 1, TEMPO_OPTIONS[tempoIndex].delay);
+  const previewFrame = useMemo(() => {
+    const frame = mode === "gif" ? frames[gifPlayback.currentIndex] ?? selectedFrame : selectedFrame;
+    return {
+      text: frame.text,
+      fontFamily: FONTS[frame.fontIndex].value,
+      textColor: frame.textColor,
+    };
+  }, [frames, gifPlayback.currentIndex, mode, selectedFrame]);
   const themePreviewFrames = useMemo(
     () => (mode === "gif" ? frames : [selectedFrame]),
     [frames, mode, selectedFrame],
@@ -397,7 +406,7 @@ function App() {
 
       {/* ヘッダー */}
       <header className="border-b border-gray-200">
-        <div className="max-w-2xl mx-auto px-8 py-4 flex items-baseline gap-3">
+        <div className="max-w-2xl lg:max-w-5xl mx-auto px-8 py-4 flex items-baseline gap-3">
           <h1
             ref={logoRef}
             className="text-2xl font-bold text-gray-900 cursor-pointer select-none hover:animate-wiggle"
@@ -412,8 +421,12 @@ function App() {
       </header>
 
       {/* メインコンテンツ — 縦一直線 */}
-      <main className="max-w-2xl mx-auto px-8 py-8 flex flex-col gap-12">
+      <main className="max-w-2xl lg:max-w-5xl mx-auto px-8 py-8 flex flex-col gap-12">
 
+        {/* 広い画面では、左で操作して右で結果を見る */}
+        <div className="flex flex-col gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-10">
+
+        <div className="flex flex-col gap-12">
         <Section label="つくる">
           <ModeSwitcher mode={mode} onChange={handleModeChange} />
 
@@ -457,22 +470,21 @@ function App() {
             onFontSelect={handleFontSelect}
           />
         </Section>
+        </div>
 
+        <div className="lg:sticky lg:top-8">
         <Section label="できあがり">
+          <MainPreview frame={previewFrame} backgroundColor={backgroundColor} />
+
           {mode === "gif" && (
-            <GifPreview
-              frames={frames.map((frame) => ({
-                text: frame.text,
-                fontFamily: FONTS[frame.fontIndex].value,
-                textColor: frame.textColor,
-              }))}
-              backgroundColor={backgroundColor}
-              currentIndex={gifPlayback.currentIndex}
+            <GifControls
               isPlaying={gifPlayback.isPlaying}
               onTogglePlaying={gifPlayback.togglePlaying}
               tempoOptions={TEMPO_OPTIONS}
               tempoIndex={tempoIndex}
               onTempoChange={setTempoIndex}
+              currentIndex={gifPlayback.currentIndex}
+              frameCount={frames.length}
             />
           )}
 
@@ -505,6 +517,9 @@ function App() {
             )}
           </div>
         </Section>
+        </div>
+
+        </div>
 
         {/* フッター */}
         <footer className="pt-4 border-t border-gray-200 text-center text-sm text-gray-500">
