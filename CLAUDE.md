@@ -66,6 +66,8 @@ src/
 
 - 2025-12-18: React + TypeScript + Vite で開始
 - Vue.jsも候補だったが、TypeScript学習目的ならReactの方が型の恩恵を受けやすいと判断
+- 2026-11-30: UIを刷新。ボタンの統一、配色プリセットの作り直し、3かたまりへの分割、2カラム化、Slackでの見え方
+  - 理由・却下した案・今後の課題は [docs/ui-refresh-2026-11.md](./docs/ui-refresh-2026-11.md) に記録
 
 ## 注意事項
 
