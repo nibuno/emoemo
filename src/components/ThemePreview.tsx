@@ -47,14 +47,15 @@ const THEMES: readonly SlackTheme[] = [
 const SAMPLE_MESSAGE = "リリース完了しました";
 const AVATAR = `${import.meta.env.BASE_URL}favicon.png`;
 
-/** 未入力のときに絵文字と同じ場所を占める枠。入力しても下がずれない */
-function EmptySlot({ size, color }: { size: number; color: string }) {
+/** 未入力の知らせ。絵文字と同じ高さを占めるので、入力しても下がずれない */
+function EmptyLabel({ height, color }: { height: number; color: string }) {
   return (
     <span
-      aria-label="未入力"
-      className="shrink-0 rounded-sm border border-dashed"
-      style={{ width: size, height: size, borderColor: color, opacity: 0.5 }}
-    />
+      className="inline-flex shrink-0 items-center text-[11px]"
+      style={{ height, color }}
+    >
+      未入力
+    </span>
   );
 }
 
@@ -145,7 +146,7 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
                 {SAMPLE_MESSAGE}
                 {src
                   ? <img src={src} alt={alt} width={22} height={22} className="shrink-0" />
-                  : <EmptySlot size={22} color={theme.sub} />}
+                  : <EmptyLabel height={22} color={theme.sub} />}
               </p>
             </div>
           </div>
@@ -154,7 +155,7 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
             <ReactionPill theme={theme} isMine count={3}>
               {src
                 ? <img src={src} alt={alt} width={18} height={18} className="shrink-0" />
-                : <EmptySlot size={18} color={theme.onFg} />}
+                : <EmptyLabel height={18} color={theme.onFg} />}
             </ReactionPill>
             <ReactionPill theme={theme} isMine={false} count={5}>🎉</ReactionPill>
             <ReactionPill theme={theme} isMine={false} count={1}>👀</ReactionPill>
