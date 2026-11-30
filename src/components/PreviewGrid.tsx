@@ -16,6 +16,9 @@ interface PreviewGridProps {
 }
 
 const CANVAS_SIZE = 128;
+/** 未入力のときに出す見本。実際の絵文字と同じ2行で、かなでフォントの差が見える */
+const SAMPLE_TEXT = "えも\nemo";
+const SAMPLE_COLOR = "#d1d5db";
 
 function FontCard({
   text,
@@ -46,12 +49,12 @@ function FontCard({
     ctx.scale(dpr, dpr);
 
     const isEmpty = !text.trim();
-    const displayText = isEmpty ? "テキストを\n入力してね" : text;
+    const displayText = isEmpty ? SAMPLE_TEXT : text;
 
     renderTextToCanvas(ctx, {
       lines: displayText.split("\n"),
       fontFamily: font.value,
-      textColor: isEmpty ? "#aaaaaa" : textColor,
+      textColor: isEmpty ? SAMPLE_COLOR : textColor,
       backgroundColor,
       canvasWidth: CANVAS_SIZE,
       canvasHeight: CANVAS_SIZE,
