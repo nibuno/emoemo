@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import "./App.css";
-import SettingsPanel from "./components/SettingsPanel";
+import Section from "./components/Section";
+import TextInput from "./components/TextInput";
+import ColorPanel from "./components/ColorPanel";
 import PreviewGrid from "./components/PreviewGrid";
 import ThemePreview from "./components/ThemePreview";
 import GifFrames from "./components/GifFrames";
@@ -410,93 +412,99 @@ function App() {
       </header>
 
       {/* メインコンテンツ — 縦一直線 */}
-      <main className="max-w-2xl mx-auto px-8 py-8 flex flex-col gap-6">
+      <main className="max-w-2xl mx-auto px-8 py-8 flex flex-col gap-12">
 
-        <ModeSwitcher mode={mode} onChange={handleModeChange} />
+        <Section label="つくる">
+          <ModeSwitcher mode={mode} onChange={handleModeChange} />
 
-        {mode === "gif" && (
-          <GifFrames
-            frames={frames}
-            selectedIndex={selectedFrameIndex}
-            onSelect={setSelectedFrameIndex}
-            onTextChange={handleFrameTextChange}
-            onAdd={handleAddFrame}
-            onDelete={handleDeleteFrame}
-          />
-        )}
-
-        {/* テキスト・文字色・背景 */}
-        <SettingsPanel
-          text={text}
-          textColor={textColor}
-          background={background}
-          colorOptions={COLOR_OPTIONS}
-          onTextChange={handleTextChange}
-          onColorChange={handleColorChange}
-          onBackgroundChange={handleBackgroundChange}
-          onSurprise={handleSurprise}
-          surpriseLoading={autoStyleStatus === "loading"}
-          surpriseError={autoStyleError}
-          surpriseReason={autoStyleReason}
-          showTextInput={mode === "image"}
-        />
-
-        {/* フォントプレビュー */}
-        <PreviewGrid
-          text={text}
-          textColor={textColor}
-          backgroundColor={backgroundColor}
-          fonts={FONTS}
-          selectedFontIndex={selectedFontIndex}
-          onFontSelect={handleFontSelect}
-        />
-
-        {mode === "gif" && (
-          <GifPreview
-            frames={frames.map((frame) => ({
-              text: frame.text,
-              fontFamily: FONTS[frame.fontIndex].value,
-              textColor: frame.textColor,
-            }))}
-            backgroundColor={backgroundColor}
-            currentIndex={gifPlayback.currentIndex}
-            isPlaying={gifPlayback.isPlaying}
-            onTogglePlaying={gifPlayback.togglePlaying}
-            tempoOptions={TEMPO_OPTIONS}
-            tempoIndex={tempoIndex}
-            onTempoChange={setTempoIndex}
-          />
-        )}
-
-        <ThemePreview
-          frames={themePreviewFrames}
-          currentIndex={mode === "gif" ? gifPlayback.currentIndex : 0}
-          backgroundColor={backgroundColor}
-        />
-
-        {/* ダウンロード */}
-        <div className="flex flex-col items-center gap-1">
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            onClick={handleDownload}
-            disabled={!canDownload || isDownloading}
-            style={canDownload && !isDownloading
-              ? { backgroundColor: textColor }
-              : undefined}
-          >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/>
-            </svg>
-            {isDownloading
-              ? "作成中..."
-              : `${mode === "gif" ? "GIF" : "画像"}をダウンロード`}
-          </Button>
-          {downloadError && (
-            <p className="text-xs text-red-600">{downloadError}</p>
+          {mode === "gif" && (
+            <GifFrames
+              frames={frames}
+              selectedIndex={selectedFrameIndex}
+              onSelect={setSelectedFrameIndex}
+              onTextChange={handleFrameTextChange}
+              onAdd={handleAddFrame}
+              onDelete={handleDeleteFrame}
+            />
           )}
-        </div>
+
+          <TextInput
+            text={text}
+            onTextChange={handleTextChange}
+            onSurprise={handleSurprise}
+            surpriseLoading={autoStyleStatus === "loading"}
+            surpriseError={autoStyleError}
+            surpriseReason={autoStyleReason}
+            showTextInput={mode === "image"}
+          />
+        </Section>
+
+        <Section label="ととのえる">
+          <ColorPanel
+            textColor={textColor}
+            background={background}
+            colorOptions={COLOR_OPTIONS}
+            onColorChange={handleColorChange}
+            onBackgroundChange={handleBackgroundChange}
+          />
+
+          <PreviewGrid
+            text={text}
+            textColor={textColor}
+            backgroundColor={backgroundColor}
+            fonts={FONTS}
+            selectedFontIndex={selectedFontIndex}
+            onFontSelect={handleFontSelect}
+          />
+        </Section>
+
+        <Section label="できあがり">
+          {mode === "gif" && (
+            <GifPreview
+              frames={frames.map((frame) => ({
+                text: frame.text,
+                fontFamily: FONTS[frame.fontIndex].value,
+                textColor: frame.textColor,
+              }))}
+              backgroundColor={backgroundColor}
+              currentIndex={gifPlayback.currentIndex}
+              isPlaying={gifPlayback.isPlaying}
+              onTogglePlaying={gifPlayback.togglePlaying}
+              tempoOptions={TEMPO_OPTIONS}
+              tempoIndex={tempoIndex}
+              onTempoChange={setTempoIndex}
+            />
+          )}
+
+          <ThemePreview
+            frames={themePreviewFrames}
+            currentIndex={mode === "gif" ? gifPlayback.currentIndex : 0}
+            backgroundColor={backgroundColor}
+          />
+
+          <div className="flex flex-col items-center gap-1">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={handleDownload}
+              disabled={!canDownload || isDownloading}
+              style={canDownload && !isDownloading
+                ? { backgroundColor: textColor }
+                : undefined}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/>
+              </svg>
+              {isDownloading
+                ? "作成中..."
+                : `${mode === "gif" ? "GIF" : "画像"}をダウンロード`}
+            </Button>
+            {downloadError && (
+              <p className="text-xs text-red-600">{downloadError}</p>
+            )}
+          </div>
+        </Section>
 
         {/* フッター */}
         <footer className="pt-4 border-t border-gray-200 text-center text-sm text-gray-500">
