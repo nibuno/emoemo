@@ -44,9 +44,6 @@ const THEMES: readonly SlackTheme[] = [
   },
 ];
 
-/** 他の絵文字と並べたときに埋もれないかを見るための、ピッカーの中身 */
-const PICKER_EMOJIS = ["😀", "🎉", "🙏", null, "🔥", "👀", "✅", "💮"] as const;
-
 const SAMPLE_MESSAGE = "リリース完了しました";
 const AVATAR = `${import.meta.env.BASE_URL}favicon.png`;
 
@@ -154,28 +151,6 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
         </figure>
       ))}
 
-      {/* 他の絵文字に埋もれないかを見る */}
-      <figure
-        className="m-0 min-w-0 rounded-xl p-3"
-        style={{ backgroundColor: THEMES[1].bg, color: THEMES[1].fg }}
-      >
-        <figcaption className="mb-2 text-[10px] font-bold tracking-wider" style={{ color: THEMES[1].sub }}>
-          絵文字ピッカーの中
-        </figcaption>
-        <div className="grid grid-cols-8 gap-1">
-          {PICKER_EMOJIS.map((emoji) => (
-            <span
-              key={emoji ?? "mine"}
-              className="grid aspect-square place-items-center rounded text-base"
-              style={emoji === null ? { outline: `2px solid ${THEMES[1].onLine}`, outlineOffset: "1px" } : undefined}
-            >
-              {emoji ?? (src
-                ? <img src={src} alt={alt} width={22} height={22} />
-                : <span className="text-[10px]" style={{ color: THEMES[1].sub }}>—</span>)}
-            </span>
-          ))}
-        </div>
-      </figure>
     </section>
   );
 }
