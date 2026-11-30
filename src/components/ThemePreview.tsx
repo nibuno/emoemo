@@ -47,15 +47,17 @@ const THEMES: readonly SlackTheme[] = [
 const SAMPLE_MESSAGE = "リリース完了しました";
 const AVATAR = `${import.meta.env.BASE_URL}favicon.png`;
 
-/** 未入力の知らせ。絵文字と同じ高さを占めるので、入力しても下がずれない */
-function EmptyLabel({ height, color }: { height: number; color: string }) {
+/**
+ * 絵文字が入る場所。Slackの再現なので、未入力でも絵文字と同じ寸法を占める。
+ * 文字を置くと幅が変わって、実際の見え方とずれてしまう
+ */
+function EmptySlot({ size, color }: { size: number; color: string }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center text-[11px]"
-      style={{ height, color }}
-    >
-      未入力
-    </span>
+      aria-hidden="true"
+      className="shrink-0 rounded-sm border border-dashed"
+      style={{ width: size, height: size, borderColor: color, opacity: 0.5 }}
+    />
   );
 }
 
@@ -112,11 +114,13 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
   }, [frames, backgroundColor]);
 
   const alt = frame?.text.trim() ? frame.text : "";
+  const isEmpty = !frame?.text.trim();
 
   return (
     <section aria-labelledby="theme-preview-title" className="flex flex-col gap-2">
-      <h3 id="theme-preview-title" className="text-sm font-bold text-gray-700">
+      <h3 id="theme-preview-title" className="flex items-baseline gap-2 text-sm font-bold text-gray-700">
         Slackでの見え方
+        {isEmpty && <span className="text-xs font-normal text-gray-400">未入力</span>}
       </h3>
 
       {THEMES.map((theme) => (
@@ -146,7 +150,7 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
                 {SAMPLE_MESSAGE}
                 {src
                   ? <img src={src} alt={alt} width={22} height={22} className="shrink-0" />
-                  : <EmptyLabel height={22} color={theme.sub} />}
+                  : <EmptySlot size={22} color={theme.sub} />}
               </p>
             </div>
           </div>
@@ -155,7 +159,7 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
             <ReactionPill theme={theme} isMine count={3}>
               {src
                 ? <img src={src} alt={alt} width={18} height={18} className="shrink-0" />
-                : <EmptyLabel height={18} color={theme.onFg} />}
+                : <EmptySlot size={18} color={theme.onFg} />}
             </ReactionPill>
             <ReactionPill theme={theme} isMine={false} count={5}>🎉</ReactionPill>
             <ReactionPill theme={theme} isMine={false} count={1}>👀</ReactionPill>
