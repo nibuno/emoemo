@@ -36,7 +36,7 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
 
   return (
     <section aria-labelledby="theme-preview-title">
-      <h2 id="theme-preview-title" className="mb-2 text-sm font-bold text-gray-700">見え方</h2>
+      <h3 id="theme-preview-title" className="mb-2 text-sm font-bold text-gray-700">見え方</h3>
       <div className="grid grid-cols-2 gap-2">
         {THEMES.map(({ label, backgroundColor, color }) => (
           <figure
