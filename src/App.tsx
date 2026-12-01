@@ -13,6 +13,7 @@ import GifControls, { type TempoOption } from "./components/GifControls";
 import ModeSwitcher, { type OutputMode } from "./components/ModeSwitcher";
 import Button from "./components/Button";
 import EmojiRain from "./components/EmojiRain";
+import { trackEvent } from "./utils/analytics";
 import { renderTextToCanvas } from "./utils/textRenderer";
 import { renderAnimatedGif } from "./utils/gifRenderer";
 import { renderSavedEmoji } from "./utils/emojiImage";
@@ -276,6 +277,7 @@ function App() {
     if (!text.trim()) return;
     const result = await suggest(text);
     if (!result) return;
+    trackEvent("auto_style_used", { font_index: result.fontIndex, color_index: result.colorIndex });
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex
         ? {
@@ -320,10 +322,12 @@ function App() {
   }, []);
 
   const handleFontSelect = useCallback((nextFontIndex: number) => {
+    if (nextFontIndex === selectedFontIndex) return;
+    trackEvent("font_changed", { font_index: nextFontIndex });
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex ? { ...frame, fontIndex: nextFontIndex } : frame
     )));
-  }, [selectedFrameIndex]);
+  }, [selectedFontIndex, selectedFrameIndex]);
 
   const handleAddFrame = useCallback(() => {
     if (frames.length >= MAX_GIF_FRAMES) return;
@@ -365,6 +369,7 @@ function App() {
           size: CANVAS_SIZE,
         });
         downloadBlob(blob, safeFileName(frames[0].text, "gif"));
+        trackEvent("download_gif", { frame_count: frames.length, frame_delay: TEMPO_OPTIONS[tempoIndex].delay });
         addEmojiToHistory({
           kind: "gif",
           frames: frames.map(toSavedFrame),
@@ -393,6 +398,7 @@ function App() {
 
       const blob = await canvasToBlob(canvas);
       downloadBlob(blob, safeFileName(text, "png"));
+      trackEvent("download_png", { background });
       addEmojiToHistory({ kind: "image", frame: toSavedFrame(selectedFrame), background });
     } catch (err) {
       setDownloadError("ダウンロードできませんでした。もう一度試してね");
