@@ -1,3 +1,4 @@
+import { captureException } from "./errorReporter";
 import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import { renderTextToCanvas } from "./textRenderer";
 
@@ -14,7 +15,16 @@ interface GifRenderOptions {
   size: number;
 }
 
-export async function renderAnimatedGif({
+export async function renderAnimatedGif(options: GifRenderOptions): Promise<Blob> {
+  try {
+    return await encodeGif(options);
+  } catch (error) {
+    captureException(error, "gif.render");
+    throw error;
+  }
+}
+
+async function encodeGif({
   frames,
   frameDelay,
   backgroundColor,

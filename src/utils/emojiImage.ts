@@ -1,10 +1,20 @@
+import { captureException } from "./errorReporter";
 import { renderTextToCanvas } from "./textRenderer";
 import { renderAnimatedGif } from "./gifRenderer";
 import type { EmojiImageOptions } from "../types";
 import type { SavedEmoji } from "../types/emojiRain";
 
 /** 絵文字を描き、PNG の data URL で返す */
-export async function renderEmojiDataUrl({
+export async function renderEmojiDataUrl(options: EmojiImageOptions): Promise<string> {
+  try {
+    return await drawEmoji(options);
+  } catch (error) {
+    captureException(error, "image.render");
+    throw error;
+  }
+}
+
+async function drawEmoji({
   text,
   fontFamily,
   textColor,
@@ -55,5 +65,10 @@ export async function renderSavedEmoji(emoji: SavedEmoji, size: number): Promise
     backgroundColor: null,
     size,
   });
-  return blobToDataUrl(blob);
+  try {
+    return await blobToDataUrl(blob);
+  } catch (error) {
+    captureException(error, "image.encode");
+    throw error;
+  }
 }

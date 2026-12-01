@@ -12,6 +12,7 @@ import ModeSwitcher, { type OutputMode } from "./components/ModeSwitcher";
 import Button from "./components/Button";
 import EmojiRain from "./components/EmojiRain";
 import { renderTextToCanvas } from "./utils/textRenderer";
+import { captureException } from "./utils/errorReporter";
 import { renderAnimatedGif } from "./utils/gifRenderer";
 import { renderSavedEmoji } from "./utils/emojiImage";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
@@ -393,6 +394,7 @@ function App() {
       downloadBlob(blob, safeFileName(text, "png"));
       addEmojiToHistory({ kind: "image", frame: toSavedFrame(selectedFrame), background });
     } catch (err) {
+      captureException(err, mode === "gif" ? "download.gif" : "download.png");
       setDownloadError("ダウンロードできませんでした。もう一度試してね");
       console.error(err);
     } finally {
