@@ -1,0 +1,49 @@
+@reference "./index.css";
+
+.policy {
+  @apply mx-auto max-w-3xl text-gray-800 leading-7;
+}
+
+.policy h1 {
+  @apply text-2xl sm:text-3xl font-bold text-gray-900;
+}
+
+.policy h2 {
+  @apply mt-10 text-xl font-bold text-gray-900;
+}
+
+.policy h3 {
+  @apply mt-6 font-semibold;
+}
+
+.policy p, .policy ul {
+  @apply my-3;
+}
+
+.policy ul {
+  @apply list-disc space-y-2 pl-6;
+}
+
+.policy blockquote {
+  @apply my-5 border-l-2 border-gray-300 pl-4;
+}
+
+.policy a {
+  @apply underline underline-offset-2;
+}
+
+.policy code {
+  @apply rounded bg-gray-100 px-1 text-sm;
+}
+
+.policy table {
+  @apply w-full min-w-2xl text-left text-sm leading-6;
+}
+
+.policy th, .policy td {
+  @apply border-b border-gray-200 p-2 align-top;
+}
+
+.policy thead {
+  @apply bg-gray-50;
+}
