@@ -5,6 +5,10 @@ interface SiteHeaderProps {
   onLogoClick?: () => void;
 }
 
+/**
+ * ロゴは常にトップへのリンク。トップページではすでにそこにいるので、
+ * 代わりに隠し機能（連打で絵文字の雨）のボタンになる。
+ */
 export default function SiteHeader({ logoRef, onLogoClick }: SiteHeaderProps) {
   const logoClass = "inline-block text-2xl font-bold text-gray-900 select-none";
 
