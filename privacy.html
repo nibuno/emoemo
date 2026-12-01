@@ -24,9 +24,9 @@
         <h3>通常の利用では送信しません</h3>
         <p>文字を入れて PNG や GIF をダウンロードするまでの処理は、すべてブラウザの中（Canvas API）で完結します。入力した文字も画像も、どこにも送信していません。</p>
         <h3>「おまかせ」を押したときだけ送信します</h3>
-        <p>フォントと色をAIに選ばせる「おまかせ」ボタンを押したときに限り、<strong>入力した文字を提案用のサーバーへ送ります</strong>。入力した文字の内容に合わせて選ぶので、文字そのものがないと提案できません。</p>
+        <p>フォントと色をAIに選ばせる「おまかせ」ボタンを押したときに限り、<strong>入力した文字を提案用のサーバーへ送ります</strong>。入力した文字の内容に合わせて選ぶので、文字情報がないと提案できないためです。</p>
         <ul>
-          <li>送信先: <strong>Cloudflare, Inc.</strong> だけです。Cloudflare Workers 上の emoemo 専用サーバー（<code>emoemo-proxy</code>）と、同社の Workers AI で動く Llama 3.1 8B に渡ります。ほかの事業者には渡していません</li>
+          <li>送信先: <strong>Cloudflare, Inc.</strong> だけです。Cloudflare Workers 上の emoemo 専用サーバー（<a href="https://github.com/nibuno/emoemo-proxy"><code>emoemo-proxy</code></a>）と、同社の Workers AI で動く Llama 3.1 8B に渡ります。ほかの事業者には渡していません</li>
           <li>送るもの: 入力した文字のみ。200文字を超える場合は送信せずにエラーにしています</li>
           <li>使う目的: フォントと色の組み合わせを選ぶため。その1回の提案にだけ使います</li>
           <li>IP アドレス: 続けて何度も使われるのを防ぐため、<strong>1分あたり10回までという制限の判定にだけ使います</strong>。保存はしていません</li>
