@@ -6,6 +6,14 @@ const operations = [
 ] as const;
 type Operation = typeof operations[number];
 
+// Sentry の type は書き換え可能な Error.name に由来するため、既知の名前だけを送る。
+const reportableErrorTypes = new Set([
+  "AggregateError", "EvalError", "RangeError", "ReferenceError", "SyntaxError", "TypeError", "URIError",
+  "DOMException", "AbortError", "DataError", "EncodingError", "IndexSizeError", "InvalidStateError",
+  "NetworkError", "NotAllowedError", "NotFoundError", "NotReadableError", "NotSupportedError",
+  "OperationError", "QuotaExceededError", "SecurityError", "TimeoutError",
+]);
+
 const dsn = import.meta.env.VITE_SENTRY_DSN?.trim();
 const environment = import.meta.env.PROD ? "production" : "development";
 
@@ -28,12 +36,15 @@ export function initErrorReporter(): void {
     sendDefaultPii: false,
     defaultIntegrations: false,
     sendClientReports: false,
-    beforeSend(event) {
+    beforeSend(event, hint) {
       // 任意のエラー文、extra、パンくずには入力やファイル名が入り得る。
       // 送信するイベントを許可した項目だけで組み立てる。
       const operation = operations.find((name) => name === event.tags?.operation);
       if (!operation) return null;
-      const frames = event.exception?.values?.[0]?.stacktrace?.frames ?? [];
+      const thrown = event.exception?.values?.[0];
+      // スタックのない DOMException は SDK が Error に変換するため、元の例外名を使う。
+      const errorType = hint.originalException instanceof DOMException ? hint.originalException.name : thrown?.type;
+      const frames = thrown?.stacktrace?.frames ?? [];
       return {
         type: undefined,
         event_id: event.event_id,
@@ -44,7 +55,7 @@ export function initErrorReporter(): void {
         tags: { operation },
         exception: {
           values: [{
-            type: "Error",
+            type: errorType && reportableErrorTypes.has(errorType) ? errorType : "Error",
             value: operation,
             stacktrace: {
               frames: frames.flatMap(({ filename, lineno, colno }) => {
