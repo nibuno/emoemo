@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import "./App.css";
+import SiteHeader from "./components/SiteHeader";
+import SiteFooter from "./components/SiteFooter";
 import Section from "./components/Section";
 import TextInput from "./components/TextInput";
 import ColorPanel from "./components/ColorPanel";
@@ -192,7 +194,7 @@ function App() {
   useEffect(() => {
     resetAutoStyle();
   }, [selectedFrameIndex, text, resetAutoStyle]);
-  const logoRef = useRef<HTMLHeadingElement>(null);
+  const logoRef = useRef<HTMLButtonElement>(null);
   const animIndexRef = useRef(0);
   const clickCountRef = useRef(0);
   const rapidClickCountRef = useRef(0);
@@ -404,21 +406,7 @@ function App() {
     <div className="min-h-screen bg-white">
       <EmojiRain drops={emojiDrops} onDropEnd={handleEmojiDropEnd} />
 
-      {/* ヘッダー */}
-      <header className="border-b border-gray-200">
-        <div className="max-w-2xl lg:max-w-5xl mx-auto px-8 py-4 flex items-baseline gap-3">
-          <h1
-            ref={logoRef}
-            className="text-2xl font-bold text-gray-900 cursor-pointer select-none hover:animate-wiggle"
-            style={{ display: 'inline-block' }}
-            onClick={handleLogoClick}
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            emoemo
-          </h1>
-          <span className="text-sm text-gray-500 select-none">かんたん emoji メーカー</span>
-        </div>
-      </header>
+      <SiteHeader logoRef={logoRef} onLogoClick={handleLogoClick} />
 
       {/* メインコンテンツ — 縦一直線 */}
       <main className="max-w-2xl lg:max-w-5xl mx-auto px-8 py-8 flex flex-col gap-12">
@@ -520,13 +508,7 @@ function App() {
 
         </div>
 
-        {/* フッター */}
-        <footer className="pt-4 border-t border-gray-200 text-center text-sm text-gray-500">
-          Made with ☕ by{" "}
-          <a href="https://github.com/nibuno" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900">@nibuno</a>
-          {" | "}
-          <a href="https://github.com/nibuno/emoemo" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900">GitHub</a>
-        </footer>
+        <SiteFooter />
       </main>
     </div>
   );
