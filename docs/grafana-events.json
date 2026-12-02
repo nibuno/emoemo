@@ -1,0 +1,311 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_EVENTS",
+      "label": "Workers Analytics Engine",
+      "type": "datasource",
+      "pluginId": "vertamedia-clickhouse-datasource",
+      "pluginName": "Altinity plugin for ClickHouse"
+    }
+  ],
+  "uid": "emoemo-events",
+  "title": "emoemo の操作計測",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "形式別ダウンロード回数",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "datasource": {
+        "type": "vertamedia-clickhouse-datasource",
+        "uid": "${DS_EVENTS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "vertamedia-clickhouse-datasource",
+            "uid": "${DS_EVENTS}"
+          },
+          "format": "table",
+          "query": "SELECT blob1 AS event, SUM(_sample_interval) AS total\nFROM emoemo_events\nWHERE $timeFilter AND blob1 IN ('download_png', 'download_gif')\nGROUP BY blob1\nORDER BY total DESC",
+          "dateTimeColDataType": "timestamp",
+          "dateTimeType": "DATETIME",
+          "table": "emoemo_events",
+          "intervalFactor": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "ページ表示1回あたりのおまかせ回数",
+      "type": "table",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "datasource": {
+        "type": "vertamedia-clickhouse-datasource",
+        "uid": "${DS_EVENTS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "vertamedia-clickhouse-datasource",
+            "uid": "${DS_EVENTS}"
+          },
+          "format": "table",
+          "query": "SELECT SUM(IF(blob1 = 'auto_style_used', _sample_interval, 0))\n       / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS uses_per_open\nFROM emoemo_events\nWHERE $timeFilter\nHAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0",
+          "dateTimeColDataType": "timestamp",
+          "dateTimeType": "DATETIME",
+          "table": "emoemo_events",
+          "intervalFactor": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "ページ表示1回あたりのダウンロード回数",
+      "type": "table",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "datasource": {
+        "type": "vertamedia-clickhouse-datasource",
+        "uid": "${DS_EVENTS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "vertamedia-clickhouse-datasource",
+            "uid": "${DS_EVENTS}"
+          },
+          "format": "table",
+          "query": "SELECT SUM(IF(blob1 IN ('download_png', 'download_gif'), _sample_interval, 0))\n       / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS downloads_per_open\nFROM emoemo_events\nWHERE $timeFilter\nHAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0",
+          "dateTimeColDataType": "timestamp",
+          "dateTimeType": "DATETIME",
+          "table": "emoemo_events",
+          "intervalFactor": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "PNG の文字色",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "vertamedia-clickhouse-datasource",
+        "uid": "${DS_EVENTS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "vertamedia-clickhouse-datasource",
+            "uid": "${DS_EVENTS}"
+          },
+          "format": "table",
+          "query": "SELECT double1 AS color_index, SUM(_sample_interval) AS total\nFROM emoemo_events\nWHERE $timeFilter AND blob1 = 'download_png'\nGROUP BY double1\nORDER BY total DESC",
+          "dateTimeColDataType": "timestamp",
+          "dateTimeType": "DATETIME",
+          "table": "emoemo_events",
+          "intervalFactor": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "color_index"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "黒"
+                      },
+                      "1": {
+                        "text": "赤"
+                      },
+                      "2": {
+                        "text": "山吹"
+                      },
+                      "3": {
+                        "text": "黄緑"
+                      },
+                      "4": {
+                        "text": "緑"
+                      },
+                      "5": {
+                        "text": "水色"
+                      },
+                      "6": {
+                        "text": "青"
+                      },
+                      "7": {
+                        "text": "紫"
+                      },
+                      "8": {
+                        "text": "ピンク"
+                      },
+                      "9": {
+                        "text": "オレンジ"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "title": "PNG のフォント",
+      "type": "table",
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "vertamedia-clickhouse-datasource",
+        "uid": "${DS_EVENTS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "vertamedia-clickhouse-datasource",
+            "uid": "${DS_EVENTS}"
+          },
+          "format": "table",
+          "query": "SELECT double2 AS font_index, SUM(_sample_interval) AS total\nFROM emoemo_events\nWHERE $timeFilter AND blob1 = 'download_png'\nGROUP BY double2\nORDER BY total DESC",
+          "dateTimeColDataType": "timestamp",
+          "dateTimeType": "DATETIME",
+          "table": "emoemo_events",
+          "intervalFactor": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "font_index"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "ゴシック"
+                      },
+                      "1": {
+                        "text": "丸ゴシック"
+                      },
+                      "2": {
+                        "text": "明朝体"
+                      },
+                      "3": {
+                        "text": "モダン"
+                      },
+                      "4": {
+                        "text": "ポップ"
+                      },
+                      "5": {
+                        "text": "手書き"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "title": "PNG・GIF の背景",
+      "type": "table",
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "vertamedia-clickhouse-datasource",
+        "uid": "${DS_EVENTS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "vertamedia-clickhouse-datasource",
+            "uid": "${DS_EVENTS}"
+          },
+          "format": "table",
+          "query": "SELECT blob2 AS background, SUM(_sample_interval) AS total\nFROM emoemo_events\nWHERE $timeFilter AND blob1 IN ('download_png', 'download_gif')\nGROUP BY blob2\nORDER BY total DESC",
+          "dateTimeColDataType": "timestamp",
+          "dateTimeType": "DATETIME",
+          "table": "emoemo_events",
+          "intervalFactor": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ]
+}
