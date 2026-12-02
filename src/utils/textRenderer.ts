@@ -17,12 +17,8 @@ function findTextBounds(
 ): { top: number; bottom: number; left: number; right: number } | null {
   const { data } = ctx.getImageData(0, 0, width, height);
 
-  let top = 0;
-  let bottom = height - 1;
-  let left = 0;
-  let right = width - 1;
-
   // 上端
+  let top: number;
   topLoop: for (top = 0; top < height; top++) {
     for (let x = 0; x < width; x++) {
       if (data[(top * width + x) * 4 + 3] > 0) break topLoop;
@@ -31,6 +27,7 @@ function findTextBounds(
   if (top >= height) return null; // ピクセルが存在しない
 
   // 下端
+  let bottom: number;
   bottomLoop: for (bottom = height - 1; bottom >= top; bottom--) {
     for (let x = 0; x < width; x++) {
       if (data[(bottom * width + x) * 4 + 3] > 0) break bottomLoop;
@@ -38,6 +35,7 @@ function findTextBounds(
   }
 
   // 左端
+  let left: number;
   leftLoop: for (left = 0; left < width; left++) {
     for (let y = top; y <= bottom; y++) {
       if (data[(y * width + left) * 4 + 3] > 0) break leftLoop;
@@ -45,6 +43,7 @@ function findTextBounds(
   }
 
   // 右端
+  let right: number;
   rightLoop: for (right = width - 1; right >= left; right--) {
     for (let y = top; y <= bottom; y++) {
       if (data[(y * width + right) * 4 + 3] > 0) break rightLoop;
