@@ -459,7 +459,7 @@ function App() {
           <TextInput
             text={text}
             onTextChange={handleTextChange}
-            onSurprise={handleSurprise}
+            onSurprise={() => void handleSurprise()}
             surpriseLoading={autoStyleStatus === "loading"}
             surpriseError={autoStyleError}
             surpriseReason={autoStyleReason}
@@ -502,7 +502,7 @@ function App() {
               variant="primary"
               size="lg"
               fullWidth
-              onClick={handleDownload}
+              onClick={() => void handleDownload()}
               disabled={!canDownload || isDownloading}
               style={canDownload && !isDownloading
                 ? { backgroundColor: textColor }

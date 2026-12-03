@@ -97,7 +97,7 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
   useEffect(() => {
     let current = true;
     // コマ送りのたびに描かないよう、全コマを先に描いておく
-    Promise.all(frames.map((frame) => (
+    void Promise.all(frames.map((frame) => (
       frame.text.trim()
         ? renderEmojiDataUrl({
           text: frame.text,

@@ -50,7 +50,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
         reject(new Error("data URLに変換できませんでした"));
       }
     };
-    reader.onerror = () => reject(reader.error);
+    reader.onerror = () => reject(reader.error ?? new Error("data URLに変換できませんでした"));
     reader.readAsDataURL(blob);
   });
 }
