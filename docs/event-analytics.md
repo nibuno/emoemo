@@ -98,11 +98,18 @@ ORDER BY total DESC
 
 ### 受理した操作イベント数の推移
 
+受理した5種類のイベントを時間ごとに数える。その時間に受理が1件でもあれば、該当しないイベントの件数は0になる。受理がなければ、その時間の行は返らない。Grafana では列名がそのまま各系列の名前になる。
+
 ```sql
 SELECT intDiv(toUInt32(timestamp), 3600) * 3600 AS t,
-       SUM(IF(blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed'), _sample_interval, 0)) AS accepted
+       SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS page_open,
+       SUM(IF(blob1 = 'download_png', _sample_interval, 0)) AS download_png,
+       SUM(IF(blob1 = 'download_gif', _sample_interval, 0)) AS download_gif,
+       SUM(IF(blob1 = 'auto_style_used', _sample_interval, 0)) AS auto_style_used,
+       SUM(IF(blob1 = 'font_changed', _sample_interval, 0)) AS font_changed
 FROM emoemo_events
 WHERE timestamp > NOW() - INTERVAL '7' DAY
+  AND blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed')
 GROUP BY t
 ORDER BY t
 ```
