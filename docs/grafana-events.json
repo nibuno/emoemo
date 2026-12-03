@@ -329,7 +329,7 @@
             "uid": "${DS_EVENTS}"
           },
           "format": "time_series",
-          "query": "SELECT $timeSeries AS t,\n       SUM(IF(blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed'), _sample_interval, 0)) AS accepted\nFROM emoemo_events\nWHERE $timeFilter\nGROUP BY t\nORDER BY t",
+          "query": "SELECT $timeSeries AS t,\n       SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS page_open,\n       SUM(IF(blob1 = 'download_png', _sample_interval, 0)) AS download_png,\n       SUM(IF(blob1 = 'download_gif', _sample_interval, 0)) AS download_gif,\n       SUM(IF(blob1 = 'auto_style_used', _sample_interval, 0)) AS auto_style_used,\n       SUM(IF(blob1 = 'font_changed', _sample_interval, 0)) AS font_changed\nFROM emoemo_events\nWHERE $timeFilter\n  AND blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed')\nGROUP BY t\nORDER BY t",
           "dateTimeColDataType": "timestamp",
           "dateTimeType": "DATETIME",
           "table": "emoemo_events",
