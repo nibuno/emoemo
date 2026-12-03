@@ -73,7 +73,7 @@
             "uid": "${DS_EVENTS}"
           },
           "format": "table",
-          "query": "SELECT SUM(IF(blob1 = 'auto_style_used', _sample_interval, 0))\n       / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS uses_per_open\nFROM emoemo_events\nWHERE $timeFilter\nHAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0",
+          "query": "SELECT SUM(IF(blob1 = 'auto_style_used', _sample_interval, 0))\n       / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS uses_per_open\nFROM emoemo_events\nWHERE $timeFilter AND blob1 IN ('page_open', 'auto_style_used')\nHAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0",
           "dateTimeColDataType": "timestamp",
           "dateTimeType": "DATETIME",
           "table": "emoemo_events",
@@ -107,7 +107,7 @@
             "uid": "${DS_EVENTS}"
           },
           "format": "table",
-          "query": "SELECT SUM(IF(blob1 IN ('download_png', 'download_gif'), _sample_interval, 0))\n       / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS downloads_per_open\nFROM emoemo_events\nWHERE $timeFilter\nHAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0",
+          "query": "SELECT SUM(IF(blob1 IN ('download_png', 'download_gif'), _sample_interval, 0))\n       / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS downloads_per_open\nFROM emoemo_events\nWHERE $timeFilter AND blob1 IN ('page_open', 'download_png', 'download_gif')\nHAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0",
           "dateTimeColDataType": "timestamp",
           "dateTimeType": "DATETIME",
           "table": "emoemo_events",
@@ -363,7 +363,41 @@
             "uid": "${DS_EVENTS}"
           },
           "format": "time_series",
-          "query": "SELECT $timeSeries AS t,\n       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'json', _sample_interval, 0)) AS json,\n       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'size', _sample_interval, 0)) AS size,\n       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'schema', _sample_interval, 0)) AS schema\nFROM emoemo_events\nWHERE $timeFilter\nGROUP BY t\nORDER BY t",
+          "query": "SELECT $timeSeries AS t,\n       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'json', _sample_interval, 0)) AS json,\n       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'size', _sample_interval, 0)) AS size,\n       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'schema', _sample_interval, 0)) AS schema\nFROM emoemo_events\nWHERE $timeFilter\n  AND blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed', 'invalid_event')\nGROUP BY t\nORDER BY t",
+          "dateTimeColDataType": "timestamp",
+          "dateTimeType": "DATETIME",
+          "table": "emoemo_events",
+          "intervalFactor": 1
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "おまかせがランダムな提案に切り替わった件数",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "vertamedia-clickhouse-datasource",
+        "uid": "${DS_EVENTS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "vertamedia-clickhouse-datasource",
+            "uid": "${DS_EVENTS}"
+          },
+          "format": "time_series",
+          "query": "SELECT $timeSeries AS t,\n       SUM(IF(blob2 = 'not_object', _sample_interval, 0)) AS not_object,\n       SUM(IF(blob2 = 'out_of_range', _sample_interval, 0)) AS out_of_range,\n       SUM(IF(blob2 = 'no_reason', _sample_interval, 0)) AS no_reason,\n       SUM(IF(blob2 = 'ai_error', _sample_interval, 0)) AS ai_error\nFROM emoemo_events\nWHERE $timeFilter AND blob1 = 'ai_fallback'\nGROUP BY t\nORDER BY t",
           "dateTimeColDataType": "timestamp",
           "dateTimeType": "DATETIME",
           "table": "emoemo_events",
