@@ -44,6 +44,12 @@ cp .env.example .env.local
 - API キー・トークン・シークレット等は **絶対に `VITE_*` に入れない**。Workers 側など非公開な場所に置く
 - `.env.production` は GitHub にコミット済み（URL は公開情報のため）。`.env.local` は gitignore 継続
 
+### Sentry のソースマップ
+
+GitHub のリポジトリ設定で Actions secret `SENTRY_AUTH_TOKEN` に、Sentry 組織 `tatsuya-nibuno` のプロジェクト `emoemo` にソースマップをアップロードできるトークンを登録する。次回の `main` のデプロイから、Sentry は新しいエラーのスタックを元の TypeScript の行・列に戻せる。トークン未登録時は通常のビルドを配信する。
+
+デプロイは JS とマップに同じ Debug ID を付け、Sentry の処理完了後に `.map` を除いて GitHub Pages に配信する。アップロードに失敗した場合はそのビルドの配信を中止する。アップロードの結果は Sentry のプロジェクト設定の「Source Maps → Artifact Bundles」で確認できる。
+
 ## ディレクトリ構成
 
 ```
