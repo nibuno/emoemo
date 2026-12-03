@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "emoemo 訪問数・PV・操作イベントの除外",
+  "version": "1.1.0",
+  "description": "nibuno.github.io からの Cloudflare Web Analytics の読み込みと、emoemo の操作イベントの送信をブロックします。",
+  "permissions": ["declarativeNetRequestWithHostAccess"],
+  "host_permissions": [
+    "https://nibuno.github.io/*",
+    "https://static.cloudflareinsights.com/*",
+    "https://emoemo-proxy.nibuno.workers.dev/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "cloudflare_beacon", "enabled": true, "path": "rules.json" }
+    ]
+  }
+}
