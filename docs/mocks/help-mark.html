@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ヘルプマーク（?）置き方モック | emoemo</title>
+    <title>ヘルプマーク（?）置き方モック 2 | emoemo</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.18"></script>
     <style>
       /* 吹き出しの三角。Tailwind だけだと読みにくいのでここだけ素のCSS */
@@ -27,7 +27,7 @@
       <header class="mb-6">
         <h1 class="text-xl font-bold">ヘルプマーク（?）の置き方モック</h1>
         <p class="mt-1 text-sm text-gray-600">
-          「🎲 おまかせ」の横に置くヘルプマークの案。実装前の見た目・触り心地の比較用。
+          「🎲 おまかせ」のヘルプマークの案（第2案）。A（ボタン右横）は見送り、B（ラベル右端）と C（ボタン直下）の方向で詰めたもの。
         </p>
         <div class="mt-4 flex flex-wrap items-center gap-2">
           <span class="text-xs font-bold text-gray-500">カラム幅:</span>
@@ -51,7 +51,7 @@
       <main id="mock-root" class="space-y-10"></main>
 
       <section class="mt-12 rounded-xl border border-gray-200 bg-white p-5 text-sm leading-relaxed">
-        <h2 class="mb-2 text-base font-bold">共通の仕様（3案とも同じ）</h2>
+        <h2 class="mb-2 text-base font-bold">共通の仕様（4案とも同じ）</h2>
         <ul class="list-disc space-y-1 pl-5 text-gray-700">
           <li>ホバーでは開かない。クリック / タップで開閉する</li>
           <li><code>&lt;button&gt;</code> + <code>aria-expanded</code> + <code>aria-controls</code>。<code>title</code> 属性は使わない</li>
@@ -163,25 +163,30 @@
         return `<p class="mt-1 text-xs text-gray-500">💭 ねぎらいの言葉なので、やわらかい丸ゴシックと暖色にしました</p>`;
       }
 
-      // ---- 3案 ------------------------------------------------------------
-      // A: おまかせボタンの右横に並べる
-      function caseA(id, state) {
+      // ---- 4案（B系・C系） --------------------------------------------
+      // 小さい ? でも 40px のタップ領域を確保する（見た目は変えずに当たり判定だけ広げる）
+      const HIT = "relative after:absolute after:left-1/2 after:top-1/2 after:h-10 after:w-10 " +
+        "after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']";
+
+      // 文字つきの ? ボタン（B2 / C1 / C2 で共通）
+      function markWithText(id, extra = "") {
         return `
-          ${label()}
-          ${textarea(state)}
-          <div class="relative mt-2">
-            <div class="flex items-stretch gap-2">
-              ${surpriseButton(state, "flex-1")}
-              ${mark(id, MARK_SOLID)}
-            </div>
-            ${panel(id, "right")}
-          </div>
-          ${reason(state)}`;
+          <button
+            type="button"
+            data-help-toggle
+            id="${id}-btn"
+            aria-expanded="false"
+            aria-controls="${id}-panel"
+            class="${BTN_BASE} inline-flex min-h-7 items-center gap-1 rounded-md bg-transparent px-1 text-xs font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-900 active:translate-y-0.5 ${extra}"
+          >
+            <span aria-hidden="true" class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-200 text-[10px] font-bold text-gray-600">?</span>
+            AIに送るもの
+          </button>`;
       }
 
-      // B: 「テキスト」ラベルの右端に置く
-      function caseB(id, state) {
-        const right = `<span class="relative flex items-center">${mark(id, MARK_GHOST)}${panel(id, "right")}</span>`;
+      // B1: ラベルの右端に丸い ? だけ（第1案のBと同じ見た目。タップ領域だけ 40px に広げた）
+      function caseB1(id, state) {
+        const right = `<span class="relative flex items-center">${mark(id, MARK_GHOST + " " + HIT)}${panel(id, "right")}</span>`;
         return `
           ${label(right)}
           ${textarea(state)}
@@ -189,27 +194,40 @@
           ${reason(state)}`;
       }
 
-      // C: おまかせボタンの直下。理由・エラーと同じ列に、小さなテキストボタンとして置く
-      function caseC(id, state) {
+      // B2: ラベルの右端に「? AIに送るもの」と文字つきで置く
+      function caseB2(id, state) {
+        const right = `<span class="relative flex items-center">${markWithText(id, "-mr-1")}${panel(id, "right")}</span>`;
+        return `
+          ${label(right)}
+          ${textarea(state)}
+          <div class="mt-2">${surpriseButton(state, "w-full")}</div>
+          ${reason(state)}`;
+      }
+
+      // C1: ボタンの直下。理由・エラーの下に置く（第1案のCと同じ）
+      function caseC1(id, state) {
         return `
           ${label()}
           ${textarea(state)}
           <div class="mt-2">${surpriseButton(state, "w-full")}</div>
           ${reason(state)}
           <div class="relative mt-1">
-            <button
-              type="button"
-              data-help-toggle
-              id="${id}-btn"
-              aria-expanded="false"
-              aria-controls="${id}-panel"
-              class="${BTN_BASE} -mx-1 inline-flex min-h-6 items-center gap-1 rounded-md bg-transparent px-1 text-xs font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-900 active:translate-y-0.5"
-            >
-              <span aria-hidden="true" class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gray-200 text-[10px] font-bold text-gray-600">?</span>
-              AIに送るもの
-            </button>
+            ${markWithText(id, "-mx-1")}
             ${panel(id, "left")}
           </div>`;
+      }
+
+      // C2: ボタンの直下だがヘルプを先に固定し、理由・エラーはその下に出す（位置が動かない）
+      function caseC2(id, state) {
+        return `
+          ${label()}
+          ${textarea(state)}
+          <div class="mt-2">${surpriseButton(state, "w-full")}</div>
+          <div class="relative mt-1 flex justify-end">
+            ${markWithText(id, "-mr-1")}
+            ${panel(id, "right")}
+          </div>
+          ${reason(state)}`;
       }
 
       const STATES = [
@@ -221,28 +239,36 @@
 
       const CASES = [
         {
-          id: "a",
-          title: "案A: おまかせボタンの右横",
-          sub: "ボタンは flex-1 で少し縮む。? は同じ高さ（min-h-10）の正方形",
-          render: caseA,
-          good: "押す直前に目が通る位置。ボタンと同じ見た目・同じ2px沈みなので浮かない。指で押しやすい",
-          bad: "おまかせの横幅が 40px + gap 分縮む。ボタンが2つ並んで見えて、どちらを押すか一瞬迷うかもしれない",
+          id: "b1",
+          title: "案B1: ラベルの右端に ? だけ",
+          sub: "第1案のBと同じ見た目。見た目は 28px のまま、タップ領域だけ 40px に広げた",
+          render: caseB1,
+          good: "いちばん静か。縦も横も場所を取らず、おまかせボタンにも触れない",
+          bad: "位置も記号も「テキスト欄の説明」に読める。おまかせの話だと気づける人は少なそう",
         },
         {
-          id: "b",
-          title: "案B: 「テキスト」ラベルの右端",
-          sub: "ラベル行を flex にして右端へ。既存の余白に収まる",
-          render: caseB,
-          good: "おまかせボタンに触れない。ラベル行の余白を使うので、縦も横も場所を取らない",
-          bad: "「テキスト」の説明だと読める位置で、おまかせの説明だと気づきにくい。7px の丸は 375px だと少し小さい",
+          id: "b2",
+          title: "案B2: ラベルの右端に「? AIに送るもの」",
+          sub: "ラベル行の右端に文字つきで置く。行の高さは変わらない",
+          render: caseB2,
+          good: "文字があるので何の話か分かる。行を増やさず、押す場所も十分に広い",
+          bad: "ラベル行が「テキスト」と左右に分かれて少し賑やかになる。おまかせからは少し遠い",
         },
         {
-          id: "c",
-          title: "案C: ボタンの直下に小さなテキストボタン",
-          sub: "エラー・💭理由と同じ列。文字を添えるので「何のヘルプか」が読める",
-          render: caseC,
-          good: "? だけより何の話か分かる。ボタン幅も余白も変えない。吹き出しが左寄せで本文の流れに沿う",
-          bad: "常に1行増えるので、見送った「ずっと説明を出す案」に少し近い。理由が出ると位置が下へずれる",
+          id: "c1",
+          title: "案C1: ボタン直下（理由・エラーの下）",
+          sub: "第1案のCと同じ。💭理由やエラーが出ると、その下へ押し出される",
+          render: caseC1,
+          good: "おまかせの直後に読める。文字つきで意味も分かる",
+          bad: "理由が出るたびに ? の位置が下へずれる。押したい場所が動くのは触り心地が悪い",
+        },
+        {
+          id: "c2",
+          title: "案C2: ボタン直下に固定・右寄せ（理由はその下）",
+          sub: "ヘルプ行をボタンのすぐ下に固定し、💭理由とエラーはその下に出す",
+          render: caseC2,
+          good: "どの状態でも ? の位置が動かない。右寄せなので左の理由文と視線がぶつからない",
+          bad: "常に1行（約24px）増える。理由が出ると、ヘルプを挟んでボタンから離れて見える",
         },
       ];
 
