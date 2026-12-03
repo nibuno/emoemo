@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "initiatorDomains": ["nibuno.github.io"],
+      "urlFilter": "|https://static.cloudflareinsights.com/beacon.min.js^",
+      "resourceTypes": ["script"]
+    }
+  },
+  {
+    "id": 2,
+    "action": { "type": "block" },
+    "condition": {
+      "initiatorDomains": ["nibuno.github.io"],
+      "urlFilter": "|https://emoemo-proxy.nibuno.workers.dev/event|",
+      "requestMethods": ["post"]
+    }
+  }
+]

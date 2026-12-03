@@ -27,6 +27,19 @@ Worker は `/suggest` でランダムな提案に切り替えるたびに、`ai_
 
 Workers Free の書き込み枠は1日10万データポイントで、ほかのイベントの書き込みもこの枠に含まれる。[Cloudflare の料金表](https://developers.cloudflare.com/analytics/analytics-engine/pricing/)
 
+## 自分の Chrome を訪問数・PV・操作イベントから除外する
+
+普段使う Chrome プロファイルに[このリポジトリの拡張機能](../tools/chrome-web-analytics-opt-out)を読み込むと、訪問数・PV に加え、ページを開く、画像を保存するなどの操作も今後の集計から除外できる。
+
+1. Chrome のアドレスバーに `chrome://extensions/` と入力し、右上の「デベロッパー モード」をオンにする。
+2. 「パッケージ化されていない拡張機能を読み込む」で、このリポジトリの `tools/chrome-web-analytics-opt-out` フォルダを選ぶ。旧版を使っている場合は、そのカードの「再読み込み」を押す。一覧で「emoemo 訪問数・PV・操作イベントの除外」がオンになっていることを確認する。使用中は拡張機能のフォルダを同じ場所に置く。
+3. [emoemo](https://nibuno.github.io/emoemo/) で開発者ツールの「ネットワーク」を開き、ページを再読み込みする。`beacon.min.js` と `emoemo-proxy.nibuno.workers.dev/event` がともに `ERR_BLOCKED_BY_CLIENT` または `(blocked:client)` になれば除外できている。画像を保存すると、ファイルがダウンロードされ、操作を記録する `/event` も同じ表示になる。
+4. 計測に戻すときは、拡張機能一覧でこの拡張機能をオフにし、emoemo を再読み込みする。
+
+ブロックは送信元ホスト `nibuno.github.io` と送信先で判定する。同じホストの別ページが同じ Cloudflare ビーコンを読み込む場合も対象になる。別のプロファイルや端末には個別に設定する。[Cloudflare の収集仕様](https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/)
+
+この Chrome で除外を有効にしても、`ai_fallback` だけは集計される。拡張機能は `auto_style_used` などを送る `/event` を遮断するが、「おまかせ」に必要な `/suggest` は通す。Worker はそのリクエストの処理中にランダムな提案へ切り替えると、`ai_fallback` を直接記録する。
+
 ## Grafana で表示する
 
 1. Cloudflare で Workers Analytics Engine を有効にし、`EVENTS` を `emoemo_events` に結び付けた emoemo-proxy をデプロイする。続いて送信元のアプリを公開する。最初のイベントを受け取るとデータセットが作成される。
