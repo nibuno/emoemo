@@ -12,6 +12,8 @@
 
 空欄の数値は集計から除く。たとえば GIF の `double1` の値は 0 でも、黒を選んだ回数には含めない。色とフォントの番号は [プリセットの定義](../src/constants.ts) の並び順に対応する。
 
+Worker は本文を拒否すると、`blob1` に `invalid_event`、`blob2` に理由を書き込む。`json` は JSON を読み取れなかった場合、`size` は本文が512バイトを超えた場合、`schema` はイベント名・項目・値が仕様に合わない場合を表す。オリジンの検証やレート制限で拒否した通信は数えない。
+
 ## Grafana で表示する
 
 1. Cloudflare で Workers Analytics Engine を有効にし、`EVENTS` を `emoemo_events` に結び付けた emoemo-proxy をデプロイする。続いて送信元のアプリを公開する。最初のイベントを受け取るとデータセットが作成される。
@@ -90,6 +92,32 @@ FROM emoemo_events
 WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('download_png', 'download_gif')
 GROUP BY blob2
 ORDER BY total DESC
+```
+
+以下の SQL は直近7日を1時間ごとに集計する。データが1件も届かなかった時間帯には行がない。
+
+### 受理した操作イベント数の推移
+
+```sql
+SELECT intDiv(toUInt32(timestamp), 3600) * 3600 AS t,
+       SUM(IF(blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed'), _sample_interval, 0)) AS accepted
+FROM emoemo_events
+WHERE timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY t
+ORDER BY t
+```
+
+### 理由別の拒否件数の推移
+
+```sql
+SELECT intDiv(toUInt32(timestamp), 3600) * 3600 AS t,
+       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'json', _sample_interval, 0)) AS json,
+       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'size', _sample_interval, 0)) AS size,
+       SUM(IF(blob1 = 'invalid_event' AND blob2 = 'schema', _sample_interval, 0)) AS schema
+FROM emoemo_events
+WHERE timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY t
+ORDER BY t
 ```
 
 データの保持期間は3か月。月ごとの推移を残すときは、期間を暦月にそろえ、月に一度、集計値と対象期間を Issue または docs に記録する。[Analytics Engine の保持期間](https://developers.cloudflare.com/analytics/analytics-engine/limits/)
