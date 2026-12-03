@@ -60,6 +60,10 @@ function TextInput({
           <>🎲 おまかせ</>
         )}
       </Button>
+      <p className="mt-1 text-xs text-gray-500">
+        入力した文字をAIに送って、フォントと色を選びます。{" "}
+        <a href="./privacy.html#input-text" className="underline">くわしく</a>
+      </p>
       {surpriseError && (
         <p className="mt-1 text-xs text-red-600">{surpriseError}</p>
       )}
