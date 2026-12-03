@@ -263,10 +263,45 @@ grep で分かるのは「何が外に出ていくか」だけ。次の3つは�
 `nibuno/emoemo-proxy` の `src/index.ts` と `wrangler.toml` を読んだ結果。
 
 - **送信先は Cloudflare, Inc. だけ。** モデルは `@cf/meta/llama-3.1-8b-instruct-fast`（Workers AI 上の Llama 3.1 8B）。Meta には渡らない
-- **入力した文字をどこにも保存していない。** バインディングは `[ai]` と rate limiter の2つだけで、KV・D1・R2 がない。ログにも出していない
+- **入力した文字をどこにも保存していない。** バインディングは `[ai]` と rate limiter の2つだけで、KV・D1・R2 がない。`console.*` にも入力した文字そのものは渡していない（ただし後述のとおりLLMの出力は渡している）
 - **IP アドレスを使っている。** `CF-Connecting-IP` をレートリミット（1分10回）のキーにしている。保存はしていないが、処理している事実は書く必要がある
 - **200文字を超える入力は送信前に弾いている**
 - **学習には使われない。** Cloudflare は Workers AI で処理した Customer Content をモデル学習に使わないと明示している。零データ保持の例外は AI Gateway のログ・キャッシュ等だが、emoemo-proxy は使っていない
+
+### Cloudflare のログ設定は画面で確認した（2026-12-03）
+
+コードを読んだだけでは終われなかった。`src/index.ts` は `console.warn` に **LLM の出力**を渡している（`normalizeResult` の3箇所）。LLM の `reason` は入力した文字から生成されるので、Workers Logs が有効なら**入力の断片が最大3日残る**。ポリシーの「入力した文字をどこにも保存していません」が崩れる経路だった。
+
+`wrangler.toml` に `[observability]` の指定がないため、コードからは有効か無効か判断できない。Cloudflare のドキュメントは「新規 Worker は observability が有効」と書いているので、有効の可能性が高いと見ていた。ダッシュボードで確認した結果は次のとおり。
+
+| | |
+|---|---|
+| Workers Logs | **無効** |
+| プラン | Workers Free（有効なら保持3日） |
+| head sampling rate | 適用外 |
+
+**ポリシーは正確だった。** `console.warn` の出力もどこにも残っていない。
+
+### ログは無効のまま固定する
+
+無効だったのは**アカウントの既定値に乗っていただけ**で、`wrangler.toml` に書いていなかった。既定値が変われば、公表しているポリシーが黙って不正確になる。そこで2つ入れた。
+
+- `wrangler.toml` に `[observability] enabled = false` を明示する。本体は**コメント**で、将来これを `true` にする人（人間でもAIでも）がポリシーへの影響に気づけるようにする
+- `console.*` から LLM の出力を外す。番号（`colorIndex` / `fontIndex`）だけ残す。これは LLM が選んだ数値で、入力した文字とは独立している
+
+2つ目があるので、1つ目は**効いていなくても安全**になる。設定ひとつにポリシーの正しさを預けない。
+
+### 代わりに失敗は計測に乗せる
+
+ログを無効にしたままだと、`console.*` が5箇所あっても**何も記録されない**。Worker が落ちたときに気づく手段がない。`invalid_event` は弾いたイベントしか見ていないし、Sentry はブラウザ側にしかいない。
+
+Workers Logs を有効にするのではなく、**Analytics Engine に `ai_fallback` として書く**ことにした。理由は3つ。
+
+- 保持が3か月。Workers Free のログは3日
+- Grafana にもう繋がっている。見る場所が増えない
+- `invalid_event` と同じ形なので、privacy.html の説明も増えない
+
+引き換えに、**予想していなかった例外は捕まえられない**。そこは Cloudflare のダッシュボードが出すエラー率で見る。
 
 ---
 
