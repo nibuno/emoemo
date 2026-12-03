@@ -1,4 +1,4 @@
-import { captureException as captureSentryException, init } from "@sentry/react";
+import { captureException as captureSentryException, dedupeIntegration, init } from "@sentry/react";
 
 const operations = [
   "gif.render", "image.render", "image.encode",
@@ -35,6 +35,9 @@ export function initErrorReporter(): void {
     tracesSampleRate: 0,
     sendDefaultPii: false,
     defaultIntegrations: false,
+    // 同じエラーが連続しても1件にまとめる。無料枠は5,000件/月で、
+    // 枠を使い切るとその月は新しいエラーを受け取れなくなるため。
+    integrations: [dedupeIntegration()],
     sendClientReports: false,
     beforeSend(event, hint) {
       // 任意のエラー文、extra、パンくずには入力やファイル名が入り得る。
