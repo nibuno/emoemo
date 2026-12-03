@@ -48,6 +48,11 @@ export function initErrorReporter(): void {
       // スタックのない DOMException は SDK が Error に変換するため、元の例外名を使う。
       const errorType = hint.originalException instanceof DOMException ? hint.originalException.name : thrown?.type;
       const frames = thrown?.stacktrace?.frames ?? [];
+      // ソースマップの照合には、このビルドの JS に対応する Debug ID だけを渡す。
+      const image = event.debug_meta?.images?.find(({ type, code_file, debug_id }) =>
+        type === "sourcemap" && code_file === bundle &&
+        /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(debug_id)
+      );
       return {
         type: undefined,
         event_id: event.event_id,
@@ -56,6 +61,7 @@ export function initErrorReporter(): void {
         level: "error",
         environment,
         tags: { operation },
+        debug_meta: image && { images: [{ type: "sourcemap", code_file: bundle, debug_id: image.debug_id }] },
         exception: {
           values: [{
             type: errorType && reportableErrorTypes.has(errorType) ? errorType : "Error",

@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   build: {
+    sourcemap: process.env.SENTRY_SOURCEMAPS === 'true' ? 'hidden' : false,
     rollupOptions: {
       input: { main: 'index.html', privacy: 'privacy.html' },
     },
