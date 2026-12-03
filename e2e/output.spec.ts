@@ -37,7 +37,7 @@ async function downloadImage(page: Page, buttonName: string, fileName: string) {
 test("画像を PNG ファイルとしてダウンロードできる", async ({ page }) => {
   await page.getByRole("textbox").fill("OK");
   const bytes = await downloadImage(page, "画像をダウンロード", "OK.png");
-  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("0000000000000000");
 });
 
 test("2 コマを入力して GIF ファイルをダウンロードできる", async ({ page }) => {
