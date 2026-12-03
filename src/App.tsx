@@ -15,6 +15,7 @@ import Button from "./components/Button";
 import EmojiRain from "./components/EmojiRain";
 import { trackEvent } from "./utils/analytics";
 import { renderTextToCanvas } from "./utils/textRenderer";
+import { captureException } from "./utils/errorReporter";
 import { renderAnimatedGif } from "./utils/gifRenderer";
 import { renderSavedEmoji } from "./utils/emojiImage";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
@@ -409,6 +410,7 @@ function App() {
       });
       addEmojiToHistory({ kind: "image", frame: toSavedFrame(selectedFrame), background });
     } catch (err) {
+      captureException(err, mode === "gif" ? "download.gif" : "download.png");
       setDownloadError("ダウンロードできませんでした。もう一度試してね");
       console.error(err);
     } finally {

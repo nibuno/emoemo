@@ -1,3 +1,4 @@
+import { captureException } from "./errorReporter";
 import { COLOR_OPTIONS, FONTS } from "../constants";
 
 export type AutoStyleResult = {
@@ -12,7 +13,22 @@ function isIntInRange(value: unknown, min: number, max: number): value is number
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 }
 
-export async function fetchAutoStyle(
+class ExpectedAutoStyleError extends Error {}
+
+export async function fetchAutoStyle(text: string, signal?: AbortSignal): Promise<AutoStyleResult> {
+  try {
+    return await requestAutoStyle(text, signal);
+  } catch (error) {
+    const cancelled = error instanceof Error
+      && (error.name === "TimeoutError" || error.name === "AbortError");
+    if (!cancelled && !(error instanceof ExpectedAutoStyleError) && !signal?.aborted) {
+      captureException(error, "autoStyle");
+    }
+    throw error;
+  }
+}
+
+async function requestAutoStyle(
   text: string,
   signal?: AbortSignal,
 ): Promise<AutoStyleResult> {
@@ -32,6 +48,9 @@ export async function fetchAutoStyle(
     signal: merged,
   });
 
+  if ([408, 429, 504].includes(res.status)) {
+    throw new ExpectedAutoStyleError(`AutoStyle endpoint returned ${res.status}`);
+  }
   if (!res.ok) {
     throw new Error(`AutoStyle endpoint returned ${res.status}`);
   }

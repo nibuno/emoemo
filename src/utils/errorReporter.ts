@@ -1,0 +1,78 @@
+import { captureException as captureSentryException, dedupeIntegration, init } from "@sentry/react";
+
+const operations = [
+  "gif.render", "image.render", "image.encode",
+  "download.png", "download.gif", "autoStyle", "react.render",
+] as const;
+type Operation = typeof operations[number];
+
+// Sentry の type は書き換え可能な Error.name に由来するため、既知の名前だけを送る。
+const reportableErrorTypes = new Set([
+  "AggregateError", "EvalError", "RangeError", "ReferenceError", "SyntaxError", "TypeError", "URIError",
+  "DOMException", "AbortError", "DataError", "EncodingError", "IndexSizeError", "InvalidStateError",
+  "NetworkError", "NotAllowedError", "NotFoundError", "NotReadableError", "NotSupportedError",
+  "OperationError", "QuotaExceededError", "SecurityError", "TimeoutError",
+]);
+
+const dsn = import.meta.env.VITE_SENTRY_DSN?.trim();
+const environment = import.meta.env.PROD ? "production" : "development";
+
+export function initErrorReporter(): void {
+  if (!dsn) return;
+
+  // 本番は Vite のアプリ本体、開発時は src 配下の既知のファイルだけをスタックに残す。
+  const bundle = import.meta.url.split(/[?#]/)[0];
+  const sourceFiles = new Set([bundle]);
+  if (import.meta.env.DEV) {
+    for (const path of Object.keys(import.meta.glob("../**/*.{ts,tsx}"))) {
+      sourceFiles.add(new URL(path, bundle).href);
+    }
+  }
+
+  init({
+    dsn,
+    environment,
+    tracesSampleRate: 0,
+    sendDefaultPii: false,
+    defaultIntegrations: false,
+    // 同じエラーが連続しても1件にまとめる。無料枠は5,000件/月で、
+    // 枠を使い切るとその月は新しいエラーを受け取れなくなるため。
+    integrations: [dedupeIntegration()],
+    sendClientReports: false,
+    beforeSend(event, hint) {
+      // 任意のエラー文、extra、パンくずには入力やファイル名が入り得る。
+      // 送信するイベントを許可した項目だけで組み立てる。
+      const operation = operations.find((name) => name === event.tags?.operation);
+      if (!operation) return null;
+      const thrown = event.exception?.values?.[0];
+      // スタックのない DOMException は SDK が Error に変換するため、元の例外名を使う。
+      const errorType = hint.originalException instanceof DOMException ? hint.originalException.name : thrown?.type;
+      const frames = thrown?.stacktrace?.frames ?? [];
+      return {
+        type: undefined,
+        event_id: event.event_id,
+        timestamp: event.timestamp,
+        platform: "javascript",
+        level: "error",
+        environment,
+        tags: { operation },
+        exception: {
+          values: [{
+            type: errorType && reportableErrorTypes.has(errorType) ? errorType : "Error",
+            value: operation,
+            stacktrace: {
+              frames: frames.flatMap(({ filename, lineno, colno }) => {
+                const file = filename?.split(/[?#]/)[0];
+                return file && sourceFiles.has(file) ? [{ filename: file, lineno, colno }] : [];
+              }),
+            },
+          }],
+        },
+      };
+    },
+  });
+}
+
+export function captureException(error: unknown, operation: Operation): void {
+  if (dsn) captureSentryException(error, { tags: { operation } });
+}

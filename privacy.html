@@ -15,7 +15,7 @@
     <div class="max-w-2xl lg:max-w-5xl mx-auto px-8 py-8">
       <main class="policy">
         <h1>プライバシーポリシー</h1>
-        <p>最終更新: 2026年12月3日</p>
+        <p>最終更新: 2026年12月4日</p>
         <div class="lede">
           <p>emoemo は入力した文字から Slack・Discord 用の絵文字を作る無料のツールです。登録は不要で、画像の生成はあなたのブラウザの中で行われます。</p>
           <p><strong>作った画像がサーバーに送られることはありません。</strong> ただし一部の機能とアクセス解析で、外部に情報を送っています。</p>
@@ -75,6 +75,33 @@
           <li>ブラウザのトラッキング防止を有効にする</li>
         </ul>
         <p>どちらの場合も emoemo の機能はそのまま使えます。</p>
+        <h2>不具合の記録</h2>
+        <p>絵文字の作成や保存に失敗したときだけ、不具合を見つけて直すために次の情報を送っています。</p>
+        <div class="overflow-x-auto" role="region" aria-label="不具合の記録" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">サービス</th>
+                <th scope="col">送信先の事業者</th>
+                <th scope="col">送られる情報</th>
+                <th scope="col">利用目的</th>
+                <th scope="col">Cookie</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Sentry</th>
+                <td>Functional Software, Inc.</td>
+                <td>失敗した操作の名前（画像の描画、GIF の生成、保存、「おまかせ」など）、例外の種類（<code>RangeError</code> などの分類名）、emoemo のプログラムのファイル名と行・列の位置、本番か開発かの区別</td>
+                <td>失敗した機能の特定と修正</td>
+                <td>使わない</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>送るのは上の表に挙げた項目だけです。<strong>入力した文字は含めません。</strong>例外のメッセージ、開いていたページの URL、操作の履歴、利用者を識別する情報も送りません。IP アドレスなどを自動で付け足さない設定にしています。記録は30日間保存されます。</p>
+        <h3>記録を送らないようにする方法</h3>
+        <p>失敗しなければ送信は起きません。送信そのものを止めたいときは、広告ブロッカーやトラッカーブロッカーで <code>sentry.io</code> への通信を遮断してください。遮断しても emoemo の機能はそのまま使えます。</p>
         <h2>サイトの配信について</h2>
         <p>このサイトは GitHub, Inc. の <strong>GitHub Pages</strong> で配信しています。ページを開くと、あなたの IP アドレスとブラウザの種類が GitHub に渡ります。これはウェブサイトを表示するために必要な通信です。</p>
         <h2>ウェブフォントの読み込み</h2>

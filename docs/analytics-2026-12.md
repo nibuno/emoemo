@@ -182,6 +182,40 @@ DSN なし: main   35.43 kB │ gzip: 13.35 kB
 
 **ただし、エラーメッセージを捨てすぎると原因が分からなくなる。** `value` を操作名に固定すると「gif.render」とだけ出て、メモリ不足と不正なパレットが同じイシューに見える。エラークラス名（`RangeError` など）は入力テキストを含まないので残す価値がある。
 
+### 無料枠を超えたときどうなるか（2026-12-04 に確認）
+
+**課金されない。代わりにイベントが捨てられ、その月は通知が来なくなる。**
+
+Developer（無料）プランはエラー 5,000件/月・保持30日。超過後に送ったイベントは受け取られず（HTTP 429）、Sentry のドキュメントは「Events and attachments that exceed your quota will not be accepted」と書いている。超過分は「dropped and you won't be charged for it」で、同時に「you'll lose monitoring for the remainder of the billing cycle」とも書かれている。
+
+**課金経路がないと言える根拠は2つ。**
+
+- 従量課金（PAYG）の料金表に Developer の行がない。載っているのは Team と Business だけ
+- 機能比較表で、Developer は「Set maximum spend threshold」と「Spend notifications」がどちらも No
+
+**ドキュメントが明示していないこと**（推測で埋めない）。
+
+- 「dropped and you won't be charged」は有料プランの説明文。Developer については「similar presets」とだけ書かれている。**支払い方法を登録しないこと自体を保険にする**
+- 捨てられたイベントを後から復元・バックフィルできるかどうか
+- 超過後に、それ以前に受理したイベントのアラートメールが止まるかどうか
+- Spike Protection が Developer で使えるかどうか（ページは有効化の権限と挙動だけを説明している）
+
+**気づく手段は Owner 宛のメール。** 「Once your event volume is approaching or has exceeded the quota, teammates with the "Owner" organization permission level will receive notification emails」。ただし 80% / 100% のようなしきい値は公開されていない。
+
+### だから `Dedupe` を入れた（PR #79）
+
+`defaultIntegrations: false` にすると `Dedupe` も無効になり、同じエラーが連続で送られる。**枠を使い切るとその月は新しいエラーを受け取れなくなる**ので、ループで失敗する不具合1つで他の不具合が全部見えなくなる。許可リストは `beforeSend` が担保しているため、`dedupeIntegration()` を1つ足しても送信項目は変わらない。
+
+`GlobalHandlers` は意図どおり無効のまま。主要な経路を明示的に拾い、`ErrorBoundary` を最後の砦にする #74 の方針を変えていない。
+
+### エラー報告の範囲と見直す条件
+
+| 対象 | 現在の挙動 | 見直す条件 |
+|---|---|---|
+| GIF の保存 | GIF の生成処理が失敗すると `gif.render` で報告し、例外を呼び出し元に返す。保存処理も `download.gif` で捕捉するが、SDK は同じ `Error` オブジェクトの再送を抑える。文字列などを投げた場合は2件届く可能性がある。 | 1回の保存操作で同じ失敗が繰り返し2件届いたら、生成と保存のどちらで報告するかを見直す。 |
+| 「おまかせ」の通信 | キャンセル、タイムアウト、HTTP 408・429・504 は報告しない。それ以外の HTTP エラーや接続失敗は `autoStyle` として報告する。利用者側の回線や通信遮断に起因する失敗も含み得る。 | 通信失敗が無料枠を圧迫したり、サービス障害を見つけにくくしたりしたら、除外する条件を見直す。 |
+| E2E テスト | 本番ビルドを使う `e2e/output.spec.ts` は、各テストの開始時に US リージョンの Sentry への通信を遮断する。別の spec にはこの設定は引き継がれない。 | spec の追加時や DSN のリージョン変更時に、テストから本番へイベントが届かないことを確認する。 |
+
 ---
 
 ## 5. Slack 通知はメール経由で自作する（#75）
@@ -387,13 +421,12 @@ PR は3本とも `success` だったが、**走っているのは Devin Review �
 
 1. **#32** PR で lint・build を実行する CI。これがないとマージ判断が自己申告になる
 2. **#80** `--max-warnings 0` と、型情報を使う ESLint ルール（`no-unsafe-assignment` など）
-3. **#76 → #73 → #74** の順でマージ。#74 を先に入れると #73 と `src/App.tsx` で衝突する
+3. **#74** を単独でマージ。#76 / PR #77 はマージ済み、GA4（#73）は見送りになったため、当初の #76 → #73 → #74 の順は成立しなくなった。代わりに自作の計測（#84）と e2e（#88 / #89）が先に入ったので、PR #79 側で main を取り込む
 4. **#75** Slack 通知の設定（手作業）
 
 ### 確認が必要なこと
 
 - 総務省の公式資料で、外部送信規律の必須4項目が各サービスについて揃っているか照合する
-- Sentry の無料枠の上限と、超過時の挙動（破棄か課金か）を公式ページで確認する
 - `cross-spawn` の critical な脆弱性（dev 依存の推移的依存、Windows 限定、修正あり）
 
 ### CLAUDE.md の「`any` は使わない」について
