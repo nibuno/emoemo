@@ -48,15 +48,15 @@ src/
 
 ## ブランチの命名
 
-人も AI エージェントも、作業ブランチは `<変更の種類>/<短い説明>` の形式で命名する。説明は英小文字とハイフンで書く。関連する Issue があれば、説明の先頭に `issue-<番号>-` を付けてもよい。
+人も AI エージェントも、作業ブランチは `<変更の種類>/<短い説明>` の形式で命名する。説明には英小文字・数字・ハイフンを使う。関連する Issue があれば、説明の先頭に `issue-<番号>-` を付けてもよい。Dependabot などが自動生成するブランチ名はそのまま使う。
 
 | 変更の種類 | 接頭辞 | ブランチ名の例 |
 | --- | --- | --- |
-| 新機能 | `feat/` | `feat/emoji-history` |
+| 新機能（操作の計測やエラー報告の追加を含む） | `feat/` | `feat/track-emoji-creation` |
 | 不具合修正 | `fix/` | `fix/issue-1-font-preview` |
 | ドキュメント | `docs/` | `docs/issue-105-branch-naming` |
 | テストの追加・改善 | `test/` | `test/preview-ink-coverage` |
-| CI のワークフロー | `ci/` | `ci/run-playwright-on-pr` |
+| CI・デプロイのワークフロー | `ci/` | `ci/run-playwright-on-pr` |
 | 挙動を保ったコード整理 | `refactor/` | `refactor/share-preview-renderer` |
 | 処理速度・メモリ使用量の改善 | `perf/` | `perf/reduce-canvas-allocations` |
 | 依存関係の更新や開発環境の保守 | `chore/` | `chore/update-vite` |
