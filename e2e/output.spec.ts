@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
   });
   // 自動スタイルなど、他に本番へ出ていく通信が増えたときの歯止め。
   await page.route("https://emoemo-proxy.nibuno.workers.dev/**", (route) => route.abort());
+  await page.route("https://*.ingest.us.sentry.io/**", (route) => route.abort());
 
   await page.goto("./");
 });
