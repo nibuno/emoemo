@@ -15,7 +15,7 @@ export function usePreviewCanvas({ text, fontFamily, textColor, backgroundColor,
   useEffect(() => {
     let current = true;
 
-    function draw() {
+    function draw(displayFont: string) {
       const canvas = canvasRef.current;
       if (!current || !canvas) return;
       const ctx = canvas.getContext("2d");
@@ -27,7 +27,7 @@ export function usePreviewCanvas({ text, fontFamily, textColor, backgroundColor,
       ctx.scale(dpr, dpr);
       renderTextToCanvas(ctx, {
         lines: text.split("\n"),
-        fontFamily,
+        fontFamily: displayFont,
         textColor,
         backgroundColor,
         canvasWidth: size,
@@ -36,8 +36,14 @@ export function usePreviewCanvas({ text, fontFamily, textColor, backgroundColor,
     }
 
     // 日本語フォントは文字ごとに配信ファイルが異なるので、表示する全文を渡す。
-    // 配信に失敗した場合も、端末のフォントで入力内容を表示する。
-    document.fonts.load(`700 ${size}px ${fontFamily}`, text).then(draw, draw);
+    const font = `700 ${size}px ${fontFamily}`;
+    if (document.fonts.check(font, text)) {
+      draw(fontFamily);
+    } else {
+      // 待機中は最新の入力を端末の書体で揃え、取得に失敗した場合も表示を保つ。
+      draw("sans-serif");
+      document.fonts.load(font, text).then(() => draw(fontFamily), () => {});
+    }
     return () => { current = false; };
   }, [text, fontFamily, textColor, backgroundColor, size]);
 

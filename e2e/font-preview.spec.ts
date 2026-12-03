@@ -19,10 +19,25 @@ async function openWithDelayedKanji(page: Page) {
     void page.route(fontUrl, resolve);
   });
   await page.goto("./");
+  await page.getByRole("button", { name: "ポップ" }).click();
   await page.getByRole("textbox").fill("あ\n絵");
   const route = await fontRequest;
-  await page.getByRole("button", { name: "ポップ" }).click();
-  return () => route.fulfill({ path: fontPath, headers: { "Access-Control-Allow-Origin": "*" } });
+  return {
+    release: () => route.fulfill({ path: fontPath, headers: { "Access-Control-Allow-Origin": "*" } }),
+    fail: () => route.abort(),
+  };
+}
+
+// 未入力の見本は灰色なので、黒い文字があれば入力内容が描画されている。
+function hasInputText(preview: Locator) {
+  return preview.evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext("2d")!;
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 16 && data[i + 3] > 240) return true;
+    }
+    return false;
+  });
 }
 
 // テストフォントなら、2行目の中央にある矩形は黒一色になる。
@@ -42,21 +57,35 @@ function hasSquareGlyph(preview: Locator) {
 }
 
 test("遅れて届いた漢字のフォントを完成プレビューとフォント一覧に反映する", async ({ page }) => {
-  const releaseFont = await openWithDelayedKanji(page);
+  const font = await openWithDelayedKanji(page);
   const preview = page.getByLabel("プレビュー", { exact: true });
   const card = page.getByRole("button", { name: "ポップ" }).locator("canvas");
 
-  await releaseFont();
+  await expect.poll(() => hasInputText(preview)).toBe(true);
+  await expect.poll(() => hasInputText(card)).toBe(true);
+  await font.release();
   await expect.poll(() => hasSquareGlyph(preview)).toBe(true);
   await expect.poll(() => hasSquareGlyph(card)).toBe(true);
 });
 
 test("読み込み中にフォントを切り替えても最後の選択を表示する", async ({ page }) => {
-  const releaseFont = await openWithDelayedKanji(page);
+  const font = await openWithDelayedKanji(page);
   await page.getByRole("button", { name: "モダン" }).click();
-  await releaseFont();
+  const preview = page.getByLabel("プレビュー", { exact: true });
+  await expect.poll(() => hasInputText(preview)).toBe(true);
+  const before = await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await font.release();
 
   const card = page.getByRole("button", { name: "ポップ" }).locator("canvas");
   await expect.poll(() => hasSquareGlyph(card)).toBe(true);
-  expect(await hasSquareGlyph(page.getByLabel("プレビュー", { exact: true }))).toBe(false);
+  expect(await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()) === before).toBe(true);
+});
+
+test("フォントを取得できなくても入力内容を表示する", async ({ page }) => {
+  const font = await openWithDelayedKanji(page);
+  await font.fail();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const preview = page.getByLabel("プレビュー", { exact: true });
+  await expect.poll(() => hasInputText(preview)).toBe(true);
+  expect(await hasSquareGlyph(preview)).toBe(false);
 });
