@@ -55,6 +55,13 @@ src/
 | 新機能 | `feat/` | `feat/emoji-history` |
 | 不具合修正 | `fix/` | `fix/issue-1-font-preview` |
 | ドキュメント | `docs/` | `docs/issue-105-branch-naming` |
+| テストの追加・改善 | `test/` | `test/preview-ink-coverage` |
+| CI のワークフロー | `ci/` | `ci/run-playwright-on-pr` |
+| 挙動を保ったコード整理 | `refactor/` | `refactor/share-preview-renderer` |
+| 処理速度・メモリ使用量の改善 | `perf/` | `perf/reduce-canvas-allocations` |
+| 依存関係の更新や開発環境の保守 | `chore/` | `chore/update-vite` |
+
+接頭辞は PR の主目的で選ぶ。たとえば、フォントの不具合修正に回帰テストを添えるなら `fix/`、既存の挙動を確かめるテストを追加するなら `test/` を使う。
 
 ## PR の分け方
 
