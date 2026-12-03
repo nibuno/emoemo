@@ -4,6 +4,15 @@ import { expect, test, type Page } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   // OS のフォントで描画し、Google Fonts の配信状況に依存しないようにする。
   await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+
+  // 本番ビルドを検証するので .env.production のエンドポイントが焼き込まれている。
+  // アプリ自身のオプトアウト経路を使い、計測ビーコンを組み立てさせない。
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
+  });
+  // 自動スタイルなど、他に本番へ出ていく通信が増えたときの歯止め。
+  await page.route("https://emoemo-proxy.nibuno.workers.dev/**", (route) => route.abort());
+
   await page.goto("./");
 });
 
