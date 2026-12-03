@@ -9,10 +9,23 @@
 | download_gif | 背景 | | | コマ数 | 切替間隔（ms） |
 | auto_style_used | | 文字色番号 | フォント番号 | | |
 | font_changed | | | フォント番号 | | |
+| invalid_event | 拒否の理由 | | | | |
+| ai_fallback | ランダム提案に切り替えた理由 | | | | |
 
 空欄の数値は集計から除く。たとえば GIF の `double1` の値は 0 でも、黒を選んだ回数には含めない。色とフォントの番号は [プリセットの定義](../src/constants.ts) の並び順に対応する。
 
-Worker は本文を拒否すると、`blob1` に `invalid_event`、`blob2` に理由を書き込む。`json` は JSON を読み取れなかった場合、`size` は本文が512バイトを超えた場合、`schema` はイベント名・項目・値が仕様に合わない場合を表す。オリジンの検証やレート制限で拒否した通信は数えない。
+Worker は `/event` の本文を拒否すると、`blob1` に `invalid_event`、`blob2` に理由を書き込む。`json` は JSON を読み取れなかった場合、`size` は本文が512バイトを超えた場合、`schema` はイベント名・項目・値が仕様に合わない場合を表す。オリジンの検証やレート制限で拒否した通信は数えない。
+
+Worker は `/suggest` でランダムな提案に切り替えるたびに、`ai_fallback` を1件記録する。ブラウザが GPC や Do Not Track に従って `/event` の送信を止めていても集計する。`blob2` に書くのは次の4値のいずれかで、数値列は使わない。
+
+| 理由 | ランダムな提案に切り替える条件 |
+| --- | --- |
+| `not_object` | AI の回答から JSON オブジェクトを取得できなかった |
+| `out_of_range` | 色番号またはフォント番号が、選択肢の範囲内の整数でなかった |
+| `no_reason` | 提案理由が文字列でなかったか、空欄だった |
+| `ai_error` | Workers AI の呼び出しで例外が発生した |
+
+Workers Free の書き込み枠は1日10万データポイントで、ほかのイベントの書き込みもこの枠に含まれる。[Cloudflare の料金表](https://developers.cloudflare.com/analytics/analytics-engine/pricing/)
 
 ## Grafana で表示する
 
@@ -50,7 +63,7 @@ ORDER BY total DESC
 SELECT SUM(IF(blob1 = 'auto_style_used', _sample_interval, 0))
        / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS uses_per_open
 FROM emoemo_events
-WHERE timestamp > NOW() - INTERVAL '30' DAY
+WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('page_open', 'auto_style_used')
 HAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0
 ```
 
@@ -60,7 +73,7 @@ HAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0
 SELECT SUM(IF(blob1 IN ('download_png', 'download_gif'), _sample_interval, 0))
        / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS downloads_per_open
 FROM emoemo_events
-WHERE timestamp > NOW() - INTERVAL '30' DAY
+WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('page_open', 'download_png', 'download_gif')
 HAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0
 ```
 
@@ -123,6 +136,23 @@ SELECT intDiv(toUInt32(timestamp), 3600) * 3600 AS t,
        SUM(IF(blob1 = 'invalid_event' AND blob2 = 'schema', _sample_interval, 0)) AS schema
 FROM emoemo_events
 WHERE timestamp > NOW() - INTERVAL '7' DAY
+  AND blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed', 'invalid_event')
+GROUP BY t
+ORDER BY t
+```
+
+### おまかせがランダムな提案に切り替わった件数
+
+その時間に発生した切り替えを理由別に数える。切り替えが1件もなかった時間帯には行がない。
+
+```sql
+SELECT intDiv(toUInt32(timestamp), 3600) * 3600 AS t,
+       SUM(IF(blob2 = 'not_object', _sample_interval, 0)) AS not_object,
+       SUM(IF(blob2 = 'out_of_range', _sample_interval, 0)) AS out_of_range,
+       SUM(IF(blob2 = 'no_reason', _sample_interval, 0)) AS no_reason,
+       SUM(IF(blob2 = 'ai_error', _sample_interval, 0)) AS ai_error
+FROM emoemo_events
+WHERE timestamp > NOW() - INTERVAL '7' DAY AND blob1 = 'ai_fallback'
 GROUP BY t
 ORDER BY t
 ```
@@ -131,7 +161,7 @@ ORDER BY t
 
 ## イベントを増やすときに直す場所
 
-6か所ある。**ポリシーを後回しにしない。** 送っているのに書いていない状態を作らないため、コードと同じ PR で直す。
+ブラウザから送るイベントでは次の6か所を確認する。Worker 内で発生するイベントでは3〜6を確認し、3では発生箇所から書き込む。**ポリシーを後回しにしない。** 送っているのに書いていない状態を作らないため、コードと同じ PR で直す。
 
 | # | 場所 | 何を直すか |
 |---|---|---|
@@ -157,4 +187,4 @@ ORDER BY t
 
 blob と double は位置で意味が決まる。**既存の列の意味を変えると、過去のデータが読めなくなる。** 新しい値は空き枠に足す。
 
-`invalid_event` は `blob2` に理由（`json` / `size` / `schema`）を書くので、受理したイベントの `blob2`（背景）とは別の意味になる。**どのクエリも `blob1` で絞ること。** 絞らないと混ざる。
+`blob2` には、ダウンロード時の背景、`invalid_event` の拒否理由、`ai_fallback` の切り替え理由が入る。集計するときは `blob1` で対象のイベントを絞る。
