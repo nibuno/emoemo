@@ -1,0 +1,79 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { COLOR_OPTIONS } from "../src/constants";
+
+test.beforeEach(async ({ page }) => {
+  // OS のフォントで描画し、Google Fonts の配信状況に依存しないようにする。
+  await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+
+  // 本番ビルドを検証するので .env.production のエンドポイントが焼き込まれている。
+  // アプリ自身のオプトアウト経路を使い、計測ビーコンを組み立てさせない。
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
+  });
+  // 自動スタイルなど、他に本番へ出ていく通信が増えたときの歯止め。
+  await page.route("https://emoemo-proxy.nibuno.workers.dev/**", (route) => route.abort());
+
+  await page.goto("./");
+});
+
+function inkCoverage(preview: Locator) {
+  return preview.evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("プレビューのピクセルを取得できません");
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    // 完成プレビューの左上は文字の外側。透明背景も扱えるよう、αも比較する。
+    const [red, green, blue, alpha] = data;
+    let inkPixels = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const difference = Math.max(
+        Math.abs(data[i] - red), Math.abs(data[i + 1] - green),
+        Math.abs(data[i + 2] - blue), Math.abs(data[i + 3] - alpha),
+      );
+      if (difference > 16) {
+        inkPixels++;
+      }
+    }
+    return inkPixels / (canvas.width * canvas.height);
+  });
+}
+
+for (const preset of [undefined, COLOR_OPTIONS[1]]) {
+  test(`テキストを入力すると完成プレビューに文字が描かれる（${preset?.label ?? "既定色"}）`, async ({ page }) => {
+    if (preset) {
+      const color = page.getByRole("button", { name: preset.label, exact: true });
+      await color.click();
+      await expect(color).toHaveAttribute("aria-pressed", "true");
+    }
+
+    const preview = page.getByLabel("プレビュー", { exact: true });
+    await expect.poll(() => inkCoverage(preview)).toBeGreaterThan(0.01);
+    const placeholderCoverage = await inkCoverage(preview);
+
+    // 塗りつぶした四角は「未入力」より広い面積を占める。字形の細部はOSに任せる。
+    await page.getByRole("textbox").fill("■");
+    await expect.poll(() => inkCoverage(preview)).toBeGreaterThan(placeholderCoverage + 0.05);
+  });
+}
+
+async function downloadImage(page: Page, buttonName: string, fileName: string) {
+  const pendingDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: buttonName, exact: true }).click();
+  const download = await pendingDownload;
+  expect(download.suggestedFilename()).toBe(fileName);
+  return readFile(await download.path());
+}
+
+test("画像を PNG ファイルとしてダウンロードできる", async ({ page }) => {
+  await page.getByRole("textbox").fill("OK");
+  const bytes = await downloadImage(page, "画像をダウンロード", "OK.png");
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+});
+
+test("2 コマを入力して GIF ファイルをダウンロードできる", async ({ page }) => {
+  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("textbox", { name: "1コマ目のテキスト" }).fill("ONE");
+  await page.getByRole("textbox", { name: "2コマ目のテキスト" }).fill("TWO");
+  const bytes = await downloadImage(page, "GIFをダウンロード", "ONE.gif");
+  expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
+});

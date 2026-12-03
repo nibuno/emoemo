@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import "./App.css";
+import SiteHeader from "./components/SiteHeader";
+import SiteFooter from "./components/SiteFooter";
 import Section from "./components/Section";
 import TextInput from "./components/TextInput";
 import ColorPanel from "./components/ColorPanel";
@@ -11,6 +13,7 @@ import GifControls, { type TempoOption } from "./components/GifControls";
 import ModeSwitcher, { type OutputMode } from "./components/ModeSwitcher";
 import Button from "./components/Button";
 import EmojiRain from "./components/EmojiRain";
+import { trackEvent } from "./utils/analytics";
 import { renderTextToCanvas } from "./utils/textRenderer";
 import { captureException } from "./utils/errorReporter";
 import { renderAnimatedGif } from "./utils/gifRenderer";
@@ -193,7 +196,7 @@ function App() {
   useEffect(() => {
     resetAutoStyle();
   }, [selectedFrameIndex, text, resetAutoStyle]);
-  const logoRef = useRef<HTMLHeadingElement>(null);
+  const logoRef = useRef<HTMLButtonElement>(null);
   const animIndexRef = useRef(0);
   const clickCountRef = useRef(0);
   const rapidClickCountRef = useRef(0);
@@ -275,6 +278,7 @@ function App() {
     if (!text.trim()) return;
     const result = await suggest(text);
     if (!result) return;
+    trackEvent("auto_style_used", { font_index: result.fontIndex, color_index: result.colorIndex });
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex
         ? {
@@ -319,10 +323,12 @@ function App() {
   }, []);
 
   const handleFontSelect = useCallback((nextFontIndex: number) => {
+    if (nextFontIndex === selectedFontIndex) return;
+    trackEvent("font_changed", { font_index: nextFontIndex });
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex ? { ...frame, fontIndex: nextFontIndex } : frame
     )));
-  }, [selectedFrameIndex]);
+  }, [selectedFontIndex, selectedFrameIndex]);
 
   const handleAddFrame = useCallback(() => {
     if (frames.length >= MAX_GIF_FRAMES) return;
@@ -364,6 +370,11 @@ function App() {
           size: CANVAS_SIZE,
         });
         downloadBlob(blob, safeFileName(frames[0].text, "gif"));
+        trackEvent("download_gif", {
+          background,
+          frame_count: frames.length,
+          frame_delay: TEMPO_OPTIONS[tempoIndex].delay,
+        });
         addEmojiToHistory({
           kind: "gif",
           frames: frames.map(toSavedFrame),
@@ -392,6 +403,11 @@ function App() {
 
       const blob = await canvasToBlob(canvas);
       downloadBlob(blob, safeFileName(text, "png"));
+      trackEvent("download_png", {
+        background,
+        color_index: COLOR_OPTIONS.findIndex((color) => color.value === textColor),
+        font_index: selectedFontIndex,
+      });
       addEmojiToHistory({ kind: "image", frame: toSavedFrame(selectedFrame), background });
     } catch (err) {
       captureException(err, mode === "gif" ? "download.gif" : "download.png");
@@ -406,21 +422,7 @@ function App() {
     <div className="min-h-screen bg-white">
       <EmojiRain drops={emojiDrops} onDropEnd={handleEmojiDropEnd} />
 
-      {/* ヘッダー */}
-      <header className="border-b border-gray-200">
-        <div className="max-w-2xl lg:max-w-5xl mx-auto px-8 py-4 flex items-baseline gap-3">
-          <h1
-            ref={logoRef}
-            className="text-2xl font-bold text-gray-900 cursor-pointer select-none hover:animate-wiggle"
-            style={{ display: 'inline-block' }}
-            onClick={handleLogoClick}
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            emoemo
-          </h1>
-          <span className="text-sm text-gray-500 select-none">かんたん emoji メーカー</span>
-        </div>
-      </header>
+      <SiteHeader logoRef={logoRef} onLogoClick={handleLogoClick} />
 
       {/* メインコンテンツ — 縦一直線 */}
       <main className="max-w-2xl lg:max-w-5xl mx-auto px-8 py-8 flex flex-col gap-12">
@@ -522,13 +524,7 @@ function App() {
 
         </div>
 
-        {/* フッター */}
-        <footer className="pt-4 border-t border-gray-200 text-center text-sm text-gray-500">
-          Made with ☕ by{" "}
-          <a href="https://github.com/nibuno" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900">@nibuno</a>
-          {" | "}
-          <a href="https://github.com/nibuno/emoemo" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900">GitHub</a>
-        </footer>
+        <SiteFooter />
       </main>
     </div>
   );

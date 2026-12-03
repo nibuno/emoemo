@@ -33,3 +33,7 @@ dist-ssr
 # Env files (keep .env.example and .env.production tracked; VITE_* are public by design)
 .env
 .env.local
+
+# Playwright test output
+test-results/
+playwright-report/

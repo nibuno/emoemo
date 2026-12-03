@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>プライバシーポリシー | emoemo</title>
+    <meta name="description" content="emoemo での入力した文字の取り扱い、外部への情報送信、ブラウザに保存する情報について。" />
+    <link rel="canonical" href="https://nibuno.github.io/emoemo/privacy.html" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="stylesheet" href="/src/index.css" />
+    <link rel="stylesheet" href="/src/privacy.css" />
+  </head>
+  <body>
+    <div id="site-header"></div>
+    <div class="max-w-2xl lg:max-w-5xl mx-auto px-8 py-8">
+      <main class="policy">
+        <h1>プライバシーポリシー</h1>
+        <p>最終更新: 2026年12月3日</p>
+        <div class="lede">
+          <p>emoemo は入力した文字から Slack・Discord 用の絵文字を作る無料のツールです。登録は不要で、画像の生成はあなたのブラウザの中で行われます。</p>
+          <p><strong>作った画像がサーバーに送られることはありません。</strong> ただし一部の機能とアクセス解析で、外部に情報を送っています。</p>
+        </div>
+        <h2>入力した文字の取り扱い</h2>
+        <h3>通常の利用では送信しません</h3>
+        <p>文字を入れて PNG や GIF をダウンロードするまでの処理は、すべてブラウザの中（Canvas API）で完結します。入力した文字も画像も、どこにも送信していません。</p>
+        <h3>「おまかせ」を押したときだけ送信します</h3>
+        <p>フォントと色をAIに選ばせる「おまかせ」ボタンを押したときに限り、<strong>入力した文字を提案用のサーバーへ送ります</strong>。入力した文字の内容に合わせて選ぶので、文字情報がないと提案できないためです。</p>
+        <ul>
+          <li>送信先: <strong>Cloudflare, Inc.</strong> だけです。Cloudflare Workers 上の emoemo 専用サーバー（<a href="https://github.com/nibuno/emoemo-proxy"><code>emoemo-proxy</code></a>）と、同社の Workers AI で動く Llama 3.1 8B に渡ります。ほかの事業者には渡していません</li>
+          <li>送るもの: 入力した文字のみ。200文字を超える場合は送信せずにエラーにしています</li>
+          <li>使う目的: フォントと色の組み合わせを選ぶため。その1回の提案にだけ使います</li>
+          <li>IP アドレス: 続けて何度も使われるのを防ぐため、<strong>1分あたり10回までという制限の判定にだけ使います</strong>。保存はしていません</li>
+          <li>保存・学習: <code>emoemo-proxy</code> は入力した文字をどこにも保存していません。Cloudflare も Workers AI で処理した内容をモデルの学習に使わないと明示しています</li>
+        </ul>
+        <h3>この機能を使いたくないときは</h3>
+        <p>「おまかせ」を押さなければ、文字が外に出ることはありません。フォントと色は手でも選べます。</p>
+        <h2>アクセス解析と操作の計測</h2>
+        <p>ページの表示状況と絵文字作成機能の利用状況を調べるため、次の情報を送っています。</p>
+        <div class="overflow-x-auto" role="region" aria-label="アクセス解析と操作の計測" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">サービス</th>
+                <th scope="col">送信先の事業者</th>
+                <th scope="col">送られる情報</th>
+                <th scope="col">利用目的</th>
+                <th scope="col">Cookie</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Cloudflare Web Analytics</th>
+                <td>Cloudflare, Inc.</td>
+                <td>閲覧したページ、参照元、端末・ブラウザの種類、表示速度</td>
+                <td>アクセス数と表示速度の把握</td>
+                <td>使わない</td>
+              </tr>
+              <tr>
+                <th scope="row">emoemo の操作計測（Workers Analytics Engine）</th>
+                <td>Cloudflare, Inc.</td>
+                <td>作成ページの表示、PNG 保存時の背景・文字色・フォント、GIF 保存時の背景・コマ数・切替間隔、「おまかせ」で選んだ文字色・フォント、手動で切り替えたフォント</td>
+                <td>保存形式や「おまかせ」の利用回数、よく選ばれる設定の把握</td>
+                <td>使わない</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>サーバーは受信時刻と操作の内容を3か月間保存します。文字色とフォントは番号で送り、入力した文字・画像・作成履歴・利用者の識別子は含めません。IP アドレスは送信回数の制限に使い、操作の記録には保存しません。</p>
+        <h3>解析を無効にする方法</h3>
+        <p>ブラウザからの操作の送信は、対応するブラウザで Global Privacy Control（GPC）または Do Not Track を有効にすると停止します。広告ブロッカーで <code>emoemo-proxy.nibuno.workers.dev/event</code> への通信を遮断する方法もあります。</p>
+        <p>これらの設定にかかわらず、「おまかせ」がランダムな提案に切り替わったときは、サーバーが失敗の理由（回答形式の不備、色・フォント番号の不備、選んだ理由の欠落、AI の呼び出しエラー）だけを記録し、入力した文字や利用者を識別する情報は保存しません。</p>
+        <p>Cloudflare Web Analytics は Cookie を使っていないため、Cookie を拒否しても止まりません。次のいずれかで止められます。</p>
+        <ul>
+          <li>広告ブロッカーやトラッカーブロッカーを使う</li>
+          <li>ブラウザのトラッキング防止を有効にする</li>
+        </ul>
+        <p>どちらの場合も emoemo の機能はそのまま使えます。</p>
+        <h2>サイトの配信について</h2>
+        <p>このサイトは GitHub, Inc. の <strong>GitHub Pages</strong> で配信しています。ページを開くと、あなたの IP アドレスとブラウザの種類が GitHub に渡ります。これはウェブサイトを表示するために必要な通信です。</p>
+        <h2>ウェブフォントの読み込み</h2>
+        <p>絵文字に使うフォントを <strong>Google Fonts</strong>（Google LLC）から読み込んでいます。このとき、あなたの IP アドレスとブラウザの種類が Google に渡ります。これは解析のための送信ではなく、フォントを表示するために必要な通信です。</p>
+        <p>読み込んでいるフォントは Hachi Maru Pop、M PLUS Rounded 1c、Mochiy Pop One、Noto Sans JP、Noto Serif JP、Zen Kaku Gothic New の6つです。</p>
+        <h2>ブラウザの中に保存している情報</h2>
+        <p>次の2つをあなたのブラウザの保存領域（localStorage）に置いています。<strong>保存した履歴を読み取って外部に送信することはありません。</strong></p>
+        <ul>
+          <li>作った絵文字の履歴（文字・フォント・色の設定。ロゴを連打すると降ってくる絵文字に使います）</li>
+          <li>背景の選択（透過・白など、前回選んだもの）</li>
+        </ul>
+        <p>消したいときは、ブラウザのサイトデータを削除すれば消せます。</p>
+        <h2>第三者への提供</h2>
+        <p>上に書いた各サービスへの送信を除き、取得した情報を第三者に提供・販売することはありません。</p>
+        <h2>お問い合わせ</h2>
+        <p>このページの内容についての質問や指摘は、<a href="https://github.com/nibuno/emoemo/issues">GitHub の Issue</a> で受け付けています。</p>
+        <p>このサイトのソースコードは <a href="https://github.com/nibuno/emoemo">GitHub で公開しています</a>。このページに書いてある内容は、コードで確かめられます。</p>
+        <h2>改定について</h2>
+        <p>計測の内容を変えたときは、このページを更新し、最終更新日を書き換えます。</p>
+        <p class="back-link"><a href="./">← 絵文字をつくる</a></p>
+      </main>
+      <div id="site-footer" class="mt-12"></div>
+    </div>
+    <script type="module" src="/src/privacy.tsx"></script>
+  </body>
+</html>

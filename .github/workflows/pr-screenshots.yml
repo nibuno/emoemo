@@ -1,0 +1,45 @@
+name: PR screenshots
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: PR screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test screenshot rules
+        run: python3 -B -m unittest discover -s .github/scripts -p test_pr_screenshots.py
+
+      - name: Find changes that can affect the UI
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/paths"
+          python3 .github/scripts/pr_screenshots.py paths < "$RUNNER_TEMP/paths" >> "$GITHUB_OUTPUT"
+
+      - name: Check screenshots in the PR description
+        if: steps.changes.outputs.ui == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.html+json' \
+            "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body_html // ""' > "$RUNNER_TEMP/pr-body.html"
+          python3 .github/scripts/pr_screenshots.py body < "$RUNNER_TEMP/pr-body.html"
