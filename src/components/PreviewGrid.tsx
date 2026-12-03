@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { renderTextToCanvas } from "../utils/textRenderer";
+import { usePreviewCanvas } from "../hooks/usePreviewCanvas";
 
 interface Font {
   value: string;
@@ -35,31 +34,14 @@ function FontCard({
   isSelected: boolean;
   onClick: () => void;
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = CANVAS_SIZE * dpr;
-    canvas.height = CANVAS_SIZE * dpr;
-    ctx.scale(dpr, dpr);
-
-    const isEmpty = !text.trim();
-    const displayText = isEmpty ? SAMPLE_TEXT : text;
-
-    renderTextToCanvas(ctx, {
-      lines: displayText.split("\n"),
-      fontFamily: font.value,
-      textColor: isEmpty ? SAMPLE_COLOR : textColor,
-      backgroundColor,
-      canvasWidth: CANVAS_SIZE,
-      canvasHeight: CANVAS_SIZE,
-    });
-  }, [text, textColor, backgroundColor, font.value]);
+  const isEmpty = !text.trim();
+  const canvasRef = usePreviewCanvas({
+    text: isEmpty ? SAMPLE_TEXT : text,
+    fontFamily: font.value,
+    textColor: isEmpty ? SAMPLE_COLOR : textColor,
+    backgroundColor,
+    size: CANVAS_SIZE,
+  });
 
   return (
     <button

@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { renderTextToCanvas } from "../utils/textRenderer";
+import { usePreviewCanvas } from "../hooks/usePreviewCanvas";
 
 interface PreviewFrame {
   text: string;
@@ -17,29 +16,14 @@ const PLACEHOLDER_COLOR = "#9ca3af";
 
 /** いま作っているものを大きく見せる。画像でもGIFでも、ここが完成形 */
 function MainPreview({ frame, backgroundColor }: MainPreviewProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = PREVIEW_SIZE * dpr;
-    canvas.height = PREVIEW_SIZE * dpr;
-    ctx.scale(dpr, dpr);
-
-    const isEmpty = !frame.text.trim();
-    renderTextToCanvas(ctx, {
-      lines: (isEmpty ? "未入力" : frame.text).split("\n"),
-      fontFamily: frame.fontFamily,
-      textColor: isEmpty ? PLACEHOLDER_COLOR : frame.textColor,
-      backgroundColor,
-      canvasWidth: PREVIEW_SIZE,
-      canvasHeight: PREVIEW_SIZE,
-    });
-  }, [backgroundColor, frame]);
+  const isEmpty = !frame.text.trim();
+  const canvasRef = usePreviewCanvas({
+    text: isEmpty ? "未入力" : frame.text,
+    fontFamily: frame.fontFamily,
+    textColor: isEmpty ? PLACEHOLDER_COLOR : frame.textColor,
+    backgroundColor,
+    size: PREVIEW_SIZE,
+  });
 
   return (
     <canvas
