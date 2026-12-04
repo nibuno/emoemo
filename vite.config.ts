@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
@@ -11,4 +11,8 @@ export default defineConfig({
     },
   },
   base: '/emoemo/',
+  test: {
+    // e2e/*.spec.ts は Playwright が実行するので、vitest の対象から外す。
+    include: ['src/**/*.test.ts'],
+  },
 })
