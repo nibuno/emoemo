@@ -45,7 +45,18 @@ Workers Free の書き込み枠は1日10万データポイントで、ほかの�
 1. Cloudflare で Workers Analytics Engine を有効にし、`EVENTS` を `emoemo_events` に結び付けた emoemo-proxy をデプロイする。続いて送信元のアプリを公開する。最初のイベントを受け取るとデータセットが作成される。
 2. Cloudflare の API トークンを、対象アカウントに限定して `Account Analytics Read` 権限で発行する。
 3. Grafana に Altinity の ClickHouse プラグインをインストールする。データソースの URL は `https://api.cloudflare.com/client/v4/accounts/<account_id>/analytics_engine/sql`。認証設定はオフにし、カスタム HTTP ヘッダー `Authorization` の値に `Bearer <token>` を登録する。トークンは Grafana のサーバー側にだけ設定する。[Cloudflare の接続手順](https://developers.cloudflare.com/analytics/analytics-engine/grafana/)
-4. Grafana の **Dashboards → New → Import** で [ダッシュボード JSON](grafana-events.json) を読み込み、手順3のデータソースを選ぶ。初期表示は過去30日間。色とフォントはパネルで日本語名に変換する。
+4. Grafana に Infinity プラグインをインストールし、訪問数・PV 用のデータソースを作る。認証方式は **Bearer Token** にして、手順2のトークンを登録する。**Allowed hosts** に `https://api.cloudflare.com` を追加する。[Infinity の GraphQL 設定](https://grafana.com/docs/plugins/yesoreyeram-infinity-datasource/latest/data-formats/graphql/)
+5. Grafana の **Dashboards → New → Import** で [ダッシュボード JSON](grafana-events.json) を読み込む。手順3と手順4のデータソースを選び、Cloudflare のアカウント ID を入力する。初期表示は過去30日間。色とフォントはパネルで日本語名に変換する。
+
+### 訪問数・PV のパネル
+
+「訪問数・ページビュー（合計）」と「訪問数・ページビューの日別推移」は、Cloudflare Web Analytics の値を GraphQL API の `rumPageloadEventsAdaptiveGroups` から読む。`sum.visits` を訪問数、`count` をページビューとして表示する。対象はホストが `nibuno.github.io`、パスが `/emoemo/` で始まるページの読み込み。期間はダッシュボードの時間範囲に合わせる。
+
+日別推移の日付は UTC で区切る。過去30日間を選ぶと、最初と最後の日は1日分そろわない。
+
+パネルを作ったら、同じ期間の値を Cloudflare のダッシュボードと照合する。**Web Analytics** で `nibuno.github.io` を開き、期間を合わせて、パスを `/emoemo/` に絞った訪問数とページビューを比べる。Cloudflare 側の時間範囲の指定が Grafana と異なると、日の境界の扱いで少しずれる。
+
+この2枚は Web Analytics のビーコンから集計しており、`page_open` などの操作イベントとは別の値を表示する。[除外用の拡張機能](#自分の-chrome-を訪問数pv操作イベントから除外する)はビーコンの読み込みと `/event` の送信をどちらも止めるので、有効にしたブラウザのアクセスはこの2枚にも操作イベントのパネルにも数えない。除外は有効にした後のアクセスにだけ効く。過去の集計から自分の訪問を取り除くことはできない。
 
 ## SQL API で集計する
 
