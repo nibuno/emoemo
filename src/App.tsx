@@ -149,7 +149,9 @@ function downloadBlob(blob: Blob, fileName: string): void {
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  // click() の直後に revoke すると、ダウンロードが始まる前に URL が無効になって
+  // 失敗するブラウザがある。解放はイベントループを1周させてから行う。
+  setTimeout(() => { URL.revokeObjectURL(url); }, 0);
 }
 
 function App() {
