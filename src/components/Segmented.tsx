@@ -7,8 +7,11 @@ interface SegmentedProps<T extends string | number> {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** スクリーンリーダー向けのグループ名 */
-  label: string;
+  /**
+   * スクリーンリーダー向けのグループ名。
+   * fieldset と legend の中に置くときは省略する。グループが二重に読み上げられるため
+   */
+  label?: string;
 }
 
 /** どれか1つを選ぶ操作はこれに統一する。受け皿の中で白いつまみが動く */
@@ -19,7 +22,7 @@ function Segmented<T extends string | number>({
   label,
 }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-gray-100 p-1 dark:bg-gray-800">
+    <div role={label ? "group" : undefined} aria-label={label} className="inline-flex gap-0.5 rounded-full bg-gray-100 p-1 dark:bg-gray-800">
       {options.map((option) => {
         const isSelected = option.value === value;
         return (

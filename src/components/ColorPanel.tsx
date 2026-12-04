@@ -66,7 +66,6 @@ function ColorPanel({
           options={BACKGROUND_OPTIONS}
           value={background}
           onChange={onBackgroundChange}
-          label="背景"
         />
       </fieldset>
     </div>
