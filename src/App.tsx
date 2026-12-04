@@ -20,6 +20,7 @@ import { renderAnimatedGif } from "./utils/gifRenderer";
 import { renderSavedEmoji } from "./utils/emojiImage";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
+import { safeFileName } from "./utils/fileName";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
 import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, MAX_GIF_FRAMES } from "./constants";
@@ -128,15 +129,6 @@ function createEmojiDrops(startId: number, sources: string[]): EmojiDrop[] {
     drift: randomBetween(-80, 80),
     spin: randomBetween(-360, 360),
   }));
-}
-
-function safeFileName(text: string, extension: "png" | "gif"): string {
-  const base = text
-    .trim()
-    .replace(/\n/g, "_")
-    .replace(/[\\/:*?"<>|]/g, "_")
-    .slice(0, 60) || "emoji";
-  return `${base}.${extension}`;
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
