@@ -2,6 +2,9 @@ import type { BackgroundMode } from "./types";
 
 export const CANVAS_SIZE = 128;
 
+/** GIF の最大コマ数。App.tsx の追加判定と GifFrames.tsx の表示で共有する */
+export const MAX_GIF_FRAMES = 6;
+
 export const BACKGROUND_COLORS = {
   white: "#ffffff",
   dark: "#1A1D21",

@@ -22,12 +22,11 @@ import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHist
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
-import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS } from "./constants";
+import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, MAX_GIF_FRAMES } from "./constants";
 import type { BackgroundMode } from "./types";
 import type { GifFrame } from "./types/gif";
 import type { EmojiDrop, SavedEmoji, SavedEmojiFrame } from "./types/emojiRain";
 
-const MAX_GIF_FRAMES = 6;
 const DEFAULT_GIF_FRAME: GifFrame = {
   text: "",
   textColor: "#000000",

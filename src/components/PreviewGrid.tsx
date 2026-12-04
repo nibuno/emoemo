@@ -1,4 +1,5 @@
 import { usePreviewCanvas } from "../hooks/usePreviewCanvas";
+import { CANVAS_SIZE } from "../constants";
 
 interface Font {
   value: string;
@@ -14,7 +15,6 @@ interface PreviewGridProps {
   onFontSelect: (index: number) => void;
 }
 
-const CANVAS_SIZE = 128;
 /** 未入力のときに出す見本。実際の絵文字と同じ2行で、かなでフォントの差が見える */
 const SAMPLE_TEXT = "えも\nemo";
 const SAMPLE_COLOR = "#d1d5db";
