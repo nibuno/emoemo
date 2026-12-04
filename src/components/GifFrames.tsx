@@ -43,7 +43,7 @@ function FrameTextArea({
           : "border-gray-200 hover:border-gray-400 dark:border-gray-700 dark:hover:border-gray-500"
       }`}
     >
-      <span className="pt-0.5 text-xs font-bold text-gray-400 dark:text-gray-500">{index + 1}</span>
+      <span className="pt-0.5 text-xs font-bold text-gray-400">{index + 1}</span>
       <textarea
         ref={textareaRef}
         value={value}
@@ -53,7 +53,7 @@ function FrameTextArea({
         onChange={(event) => onChange(event.target.value)}
         placeholder="テキストを入力"
         aria-label={`${index + 1}コマ目のテキスト`}
-        className="min-h-5 min-w-0 flex-1 resize-none bg-transparent text-sm leading-5 text-gray-900 outline-none placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
+        className="min-h-5 min-w-0 flex-1 resize-none bg-transparent text-sm leading-5 text-gray-900 outline-none placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-400"
       />
     </div>
   );

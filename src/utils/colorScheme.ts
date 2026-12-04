@@ -17,6 +17,15 @@ export function loadColorScheme(): ColorScheme | null {
   }
 }
 
+/** ほかのタブで選び直したときに呼ぶ。購読をやめる関数を返す */
+export function subscribeColorScheme(onChange: (scheme: ColorScheme | null) => void): () => void {
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) onChange(loadColorScheme());
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => { window.removeEventListener("storage", handleStorage); };
+}
+
 export function saveColorScheme(scheme: ColorScheme): void {
   try {
     localStorage.setItem(STORAGE_KEY, scheme);

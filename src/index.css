@@ -11,6 +11,14 @@
   color-scheme: dark;
 }
 
+/* 配色を切り替える瞬間だけ付ける。useColorScheme の applyColorScheme を参照 */
+.color-scheme-switching,
+.color-scheme-switching *,
+.color-scheme-switching *::before,
+.color-scheme-switching *::after {
+  transition: none !important;
+}
+
 body {
   margin: 0;
   @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100;

@@ -74,6 +74,11 @@
         document.documentElement.classList.toggle("dark", scheme === "dark");
       })();
     </script>
+    <!-- CSS が届く前の背景色。開発サーバーでは CSS を JS が後から差し込むので、
+         これがないとダークを選んでいても白い画面が一瞬出る。色は index.css の body とそろえる -->
+    <style>
+      :root.dark { color-scheme: dark; background-color: #030712; }
+    </style>
     <link rel="icon" type="image/png" href="./favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
