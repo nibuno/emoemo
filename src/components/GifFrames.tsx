@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { GifFrame } from "../types/gif";
 import Button from "./Button";
+import { MAX_GIF_FRAMES } from "../constants";
 
 interface GifFramesProps {
   frames: GifFrame[];
@@ -10,8 +11,6 @@ interface GifFramesProps {
   onAdd: () => void;
   onDelete: (index: number) => void;
 }
-
-const MAX_FRAMES = 6;
 
 function FrameTextArea({
   value,
@@ -73,13 +72,13 @@ function GifFrames({
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-bold text-gray-700 select-none">コマ</span>
-          <span className="text-xs text-gray-500">{frames.length} / {MAX_FRAMES}</span>
+          <span className="text-xs text-gray-500">{frames.length} / {MAX_GIF_FRAMES}</span>
         </div>
         <Button
           variant="ghost"
           size="sm"
           onClick={onAdd}
-          disabled={frames.length >= MAX_FRAMES}
+          disabled={frames.length >= MAX_GIF_FRAMES}
         >
           ＋ 追加
         </Button>
