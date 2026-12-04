@@ -39,11 +39,11 @@ function FrameTextArea({
     <div
       className={`min-w-0 flex flex-1 items-start gap-2 rounded-xl border px-3 py-2 transition-colors ${
         isSelected
-          ? "border-gray-900 bg-gray-50"
-          : "border-gray-200 hover:border-gray-400"
+          ? "border-gray-900 bg-gray-50 dark:border-gray-100 dark:bg-gray-900"
+          : "border-gray-200 hover:border-gray-400 dark:border-gray-700 dark:hover:border-gray-500"
       }`}
     >
-      <span className="pt-0.5 text-xs font-bold text-gray-400">{index + 1}</span>
+      <span className="pt-0.5 text-xs font-bold text-gray-400 dark:text-gray-500">{index + 1}</span>
       <textarea
         ref={textareaRef}
         value={value}
@@ -53,7 +53,7 @@ function FrameTextArea({
         onChange={(event) => onChange(event.target.value)}
         placeholder="テキストを入力"
         aria-label={`${index + 1}コマ目のテキスト`}
-        className="min-h-5 min-w-0 flex-1 resize-none bg-transparent text-sm leading-5 text-gray-900 outline-none placeholder:text-gray-400"
+        className="min-h-5 min-w-0 flex-1 resize-none bg-transparent text-sm leading-5 text-gray-900 outline-none placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500"
       />
     </div>
   );
@@ -71,8 +71,8 @@ function GifFrames({
     <div>
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-baseline gap-2">
-          <span className="text-sm font-bold text-gray-700 select-none">コマ</span>
-          <span className="text-xs text-gray-500">{frames.length} / {MAX_GIF_FRAMES}</span>
+          <span className="text-sm font-bold text-gray-700 dark:text-gray-300 select-none">コマ</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">{frames.length} / {MAX_GIF_FRAMES}</span>
         </div>
         <Button
           variant="ghost"

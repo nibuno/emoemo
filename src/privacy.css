@@ -1,15 +1,15 @@
 @reference "./index.css";
 
 .policy {
-  @apply mx-auto max-w-3xl text-gray-800 leading-7;
+  @apply mx-auto max-w-3xl text-gray-800 leading-7 dark:text-gray-200;
 }
 
 .policy h1 {
-  @apply text-2xl sm:text-3xl font-bold text-gray-900;
+  @apply text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100;
 }
 
 .policy h2 {
-  @apply mt-10 text-xl font-bold text-gray-900;
+  @apply mt-10 text-xl font-bold text-gray-900 dark:text-gray-100;
 }
 
 .policy h3 {
@@ -25,7 +25,7 @@
 }
 
 .policy .lede {
-  @apply my-5 rounded-lg bg-gray-50 p-4;
+  @apply my-5 rounded-lg bg-gray-50 p-4 dark:bg-gray-900;
 }
 
 .policy .lede > p:first-child {
@@ -41,7 +41,7 @@
 }
 
 .policy code {
-  @apply rounded bg-gray-100 px-1 text-sm;
+  @apply rounded bg-gray-100 px-1 text-sm dark:bg-gray-800;
 }
 
 .policy table {
@@ -49,11 +49,11 @@
 }
 
 .policy th, .policy td {
-  @apply border-b border-gray-200 p-2 align-top;
+  @apply border-b border-gray-200 p-2 align-top dark:border-gray-800;
 }
 
 .policy thead {
-  @apply bg-gray-50;
+  @apply bg-gray-50 dark:bg-gray-900;
 }
 
 /* 行き先を「何ができる場所か」で呼ぶ。「emoemo に戻る」だと、
@@ -65,12 +65,13 @@
 .policy .back-link a {
   @apply inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-bold text-gray-900 no-underline;
   @apply shadow-[inset_0_0_0_1.5px_#d1d5db,0_2px_0_#e5e7eb];
+  @apply dark:text-gray-100 dark:shadow-[inset_0_0_0_1.5px_#4b5563,0_2px_0_#1f2937];
 }
 
 .policy .back-link a:hover {
-  @apply bg-gray-50;
+  @apply bg-gray-50 dark:bg-gray-800;
 }
 
 .policy .back-link a:active {
-  @apply translate-y-0.5 shadow-[inset_0_0_0_1.5px_#d1d5db];
+  @apply translate-y-0.5 shadow-[inset_0_0_0_1.5px_#d1d5db] dark:shadow-[inset_0_0_0_1.5px_#4b5563];
 }

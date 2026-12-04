@@ -11,3 +11,5 @@ export interface EmojiImageOptions extends Omit<EmojiSettings, "backgroundColor"
   backgroundColor?: string | null;
   size: number;
 }
+
+export type ColorScheme = "light" | "dark";

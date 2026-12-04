@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* OS の設定ではなく、html に付けた .dark で切り替える。付け外しは useColorScheme が行う */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
+  @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100;
 }
