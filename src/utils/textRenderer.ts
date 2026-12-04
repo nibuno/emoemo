@@ -1,3 +1,6 @@
+import { planLineCanvases } from "./textCanvasBox";
+import type { InkMetrics } from "./textCanvasBox";
+
 interface TextRenderOptions {
   lines: string[];
   fontFamily: string;
@@ -85,24 +88,50 @@ export function renderTextToCanvas(
     height: number;
   }
 
-  const trimmedLines: TrimmedLine[] = [];
+  // 字形の範囲を実測してから、必要な大きさのキャンバスだけを作る。
+  // 文字数に比例して無制限に大きくしないため。
+  const measureCtx = document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return;
+  measureCtx.font = font;
+
+  const drawable: { line: string; ink: InkMetrics }[] = [];
   for (const line of lines) {
     if (line === "") continue;
+    const m = measureCtx.measureText(line);
+    const ink: InkMetrics = {
+      left: m.actualBoundingBoxLeft,
+      right: m.actualBoundingBoxRight,
+      ascent: m.actualBoundingBoxAscent,
+      descent: m.actualBoundingBoxDescent,
+    };
+    // 空白だけの行など、描くものがない行は飛ばす
+    if (ink.left + ink.right <= 0 || ink.ascent + ink.descent <= 0) continue;
+    drawable.push({ line, ink });
+  }
+
+  const plan = planLineCanvases(drawable.map((d) => d.ink), fontSize);
+  const planFont = `700 ${plan.fontSize}px ${fontFamily}`;
+
+  const trimmedLines: TrimmedLine[] = [];
+  drawable.forEach(({ line }, index) => {
+    const box = plan.boxes[index];
+    if (!box) return;
 
     const offscreen = document.createElement("canvas");
-    offscreen.width = fontSize * (line.length || 1) * 2;
-    offscreen.height = fontSize * 2;
+    offscreen.width = box.width;
+    offscreen.height = box.height;
 
     const offCtx = offscreen.getContext("2d");
-    if (!offCtx) continue;
+    if (!offCtx) return;
 
-    offCtx.font = font;
+    offCtx.font = planFont;
     offCtx.fillStyle = textColor;
-    offCtx.textBaseline = "top";
-    offCtx.fillText(line, 0, 0);
+    // 左へはみ出す字形（斜体や手書き系）が欠けないよう、ink の分だけずらして描く
+    offCtx.textBaseline = "alphabetic";
+    offCtx.fillText(line, box.drawX, box.drawY);
 
     const bounds = findTextBounds(offCtx, offscreen.width, offscreen.height);
-    if (!bounds) continue;
+    if (!bounds) return;
 
     trimmedLines.push({
       canvas: offscreen,
@@ -111,7 +140,7 @@ export function renderTextToCanvas(
       width: bounds.right - bounds.left + 1,
       height: bounds.bottom - bounds.top + 1,
     });
-  }
+  });
 
   if (trimmedLines.length === 0) return;
 
