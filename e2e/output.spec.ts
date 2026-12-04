@@ -78,3 +78,11 @@ test("2 コマを入力して GIF ファイルをダウンロードできる", a
   const bytes = await downloadImage(page, "GIFをダウンロード", "ONE.gif");
   expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
 });
+
+test("選択肢のまとまりはそれぞれ1つのグループとして読み上げられる", async ({ page }) => {
+  for (const name of ["保存形式", "文字色", "背景", "フォント"]) {
+    await expect(page.getByRole("group", { name, exact: true })).toHaveCount(1);
+  }
+  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await expect(page.getByRole("group", { name: "GIFのテンポ", exact: true })).toHaveCount(1);
+});
