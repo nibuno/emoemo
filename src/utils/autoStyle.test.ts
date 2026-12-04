@@ -120,15 +120,49 @@ describe("fetchAutoStyle", () => {
     });
 
     it("呼び出し側が中断したときは報告しない", async () => {
+      // fetch が受け取ったシグナルで中断させる。本体が signal を渡さなくなったら、
+      // この fetch は永遠に解決しないのでテストが落ちる。
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((_url: string, init?: RequestInit) =>
+          new Promise<never>((_resolve, reject) => {
+            const signal = init?.signal;
+            if (!signal) return;
+            // 中断の理由は DOMException("AbortError")。Error の一種として投げ直す
+            const abort = () => {
+              const reason: unknown = signal.reason;
+              reject(reason instanceof Error ? reason : new Error(String(reason)));
+            };
+            if (signal.aborted) abort();
+            signal.addEventListener("abort", abort);
+          }),
+        ),
+      );
       const controller = new AbortController();
-      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => {
-        controller.abort();
-        const error = new Error("aborted");
-        error.name = "AbortError";
-        return Promise.reject(error);
-      }));
-      await expect(fetchAutoStyle("えも", controller.signal)).rejects.toThrow("aborted");
+      const pending = fetchAutoStyle("えも", controller.signal);
+      controller.abort();
+      await expect(pending).rejects.toThrowError(
+        expect.objectContaining({ name: "AbortError" }),
+      );
       expect(captureException).not.toHaveBeenCalled();
+    });
+
+    it("内部のタイムアウトでも報告しない", async () => {
+      // 呼び出し側のシグナルは渡されず、signal?.aborted が false のまま
+      // TimeoutError で失敗する経路。AbortSignal.timeout(10s) が実際に発火した状態。
+      const timeout = new DOMException("The operation timed out.", "TimeoutError");
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(timeout));
+      await expect(fetchAutoStyle("えも")).rejects.toThrowError(
+        expect.objectContaining({ name: "TimeoutError" }),
+      );
+      expect(captureException).not.toHaveBeenCalled();
+    });
+
+    it("応答の JSON が壊れていたら報告する", async () => {
+      // json() が必ず成功するモックでは通らない経路を、実物の Response で通す
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{", { status: 200 })));
+      await expect(fetchAutoStyle("えも")).rejects.toThrow();
+      expect(captureException).toHaveBeenCalledWith(expect.any(Error), "autoStyle");
     });
   });
 

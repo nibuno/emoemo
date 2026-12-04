@@ -39,9 +39,15 @@ describe("safeFileName", () => {
     expect(safeFileName("   ", "png")).toBe("emoji.png");
   });
 
-  it("切り詰めは置換のあとに行う", () => {
-    // 禁止文字を置換してから 60 文字で切るので、置換後の長さで決まる
+  it("空白を落としてから 60 文字で切る", () => {
+    // 先に切ると前後の空白が 60 文字に含まれ、1 文字足りなくなる
+    const name = safeFileName(` ${"あ".repeat(60)} `, "png");
+    expect(name).toBe(`${"あ".repeat(60)}.png`);
+  });
+
+  it("禁止文字を置換したうえで 60 文字に収める", () => {
     const name = safeFileName("/".repeat(70), "png");
     expect(name).toBe(`${"_".repeat(60)}.png`);
+    expect(name).not.toMatch(/[/]/);
   });
 });
