@@ -518,7 +518,7 @@ function App() {
               </svg>
               {isDownloading
                 ? "作成中..."
-                : `${mode === "gif" ? "GIF" : "画像"}をダウンロード`}
+                : `${mode === "gif" ? "GIF" : "PNG"}をダウンロード`}
             </Button>
             {downloadError && (
               <p className="text-xs text-red-600 dark:text-red-400">{downloadError}</p>
