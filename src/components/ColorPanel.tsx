@@ -29,10 +29,8 @@ function ColorPanel({
 }: ColorPanelProps) {
   return (
     <div className="flex flex-col gap-3">
-      <div>
-        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
-          文字色
-        </label>
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">文字色</legend>
         <div className="flex gap-3 flex-wrap">
           {colorOptions.map((color) => (
             <button
@@ -60,7 +58,7 @@ function ColorPanel({
             />
           ))}
         </div>
-      </div>
+      </fieldset>
 
       <fieldset>
         <legend className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">背景</legend>

@@ -52,7 +52,7 @@ for (const preset of [undefined, COLOR_OPTIONS[1]]) {
     const placeholderCoverage = await inkCoverage(preview);
 
     // 塗りつぶした四角は「未入力」より広い面積を占める。字形の細部はOSに任せる。
-    await page.getByRole("textbox").fill("■");
+    await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("■");
     await expect.poll(() => inkCoverage(preview)).toBeGreaterThan(placeholderCoverage + 0.05);
   });
 }
@@ -66,7 +66,7 @@ async function downloadImage(page: Page, buttonName: string, fileName: string) {
 }
 
 test("画像を PNG ファイルとしてダウンロードできる", async ({ page }) => {
-  await page.getByRole("textbox").fill("OK");
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("OK");
   const bytes = await downloadImage(page, "画像をダウンロード", "OK.png");
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
 });

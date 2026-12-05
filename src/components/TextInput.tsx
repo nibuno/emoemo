@@ -1,3 +1,4 @@
+import { useId } from "react";
 import Button from "./Button";
 
 interface TextInputProps {
@@ -20,16 +21,18 @@ function TextInput({
   surpriseReason,
   showTextInput = true,
 }: TextInputProps) {
+  const textId = useId();
   const surpriseDisabled = !text.trim() || surpriseLoading;
 
   return (
     <div>
       {showTextInput && (
         <>
-          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
+          <label htmlFor={textId} className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
             テキスト
           </label>
           <textarea
+            id={textId}
             value={text}
             onChange={(e) => onTextChange(e.target.value)}
             placeholder={"テキストを\n入力してね"}

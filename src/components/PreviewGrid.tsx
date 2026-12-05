@@ -80,10 +80,8 @@ function FontCard({
 
 function PreviewGrid({ text, textColor, backgroundColor, fonts, selectedFontIndex, onFontSelect }: PreviewGridProps) {
   return (
-    <div>
-      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
-        フォント
-      </label>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">フォント</legend>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {fonts.map((font, index) => (
           <FontCard
@@ -97,7 +95,7 @@ function PreviewGrid({ text, textColor, backgroundColor, fonts, selectedFontInde
           />
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 }
 

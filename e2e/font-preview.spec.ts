@@ -20,7 +20,7 @@ async function openWithDelayedKanji(page: Page) {
   });
   await page.goto("./");
   await page.getByRole("button", { name: "ポップ" }).click();
-  await page.getByRole("textbox").fill("あ\n絵");
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("あ\n絵");
   const route = await fontRequest;
   return {
     release: () => route.fulfill({ path: fontPath, headers: { "Access-Control-Allow-Origin": "*" } }),
