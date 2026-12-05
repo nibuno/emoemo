@@ -6,6 +6,20 @@
       "type": "datasource",
       "pluginId": "vertamedia-clickhouse-datasource",
       "pluginName": "Altinity plugin for ClickHouse"
+    },
+    {
+      "name": "DS_WEB_ANALYTICS",
+      "label": "Cloudflare GraphQL API",
+      "type": "datasource",
+      "pluginId": "yesoreyeram-infinity-datasource",
+      "pluginName": "Infinity"
+    },
+    {
+      "name": "VAR_CF_ACCOUNT_ID",
+      "label": "Cloudflare のアカウント ID",
+      "type": "constant",
+      "value": "",
+      "description": ""
     }
   ],
   "uid": "emoemo-events",
@@ -15,6 +29,18 @@
   "time": {
     "from": "now-30d",
     "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "cf_account_id",
+        "label": "Cloudflare のアカウント ID",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_CF_ACCOUNT_ID}",
+        "skipUrlSync": true
+      }
+    ]
   },
   "panels": [
     {
@@ -408,6 +434,158 @@
         "defaults": {},
         "overrides": []
       }
+    },
+    {
+      "id": 10,
+      "title": "訪問数・ページビュー（合計）",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_WEB_ANALYTICS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_WEB_ANALYTICS}"
+          },
+          "type": "graphql",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "url_options": {
+            "method": "POST",
+            "body_type": "graphql",
+            "body_content_type": "application/json",
+            "body_graphql_query": "{\n  viewer {\n    accounts(filter: { accountTag: \"${cf_account_id}\" }) {\n      rumPageloadEventsAdaptiveGroups(\n        limit: 1\n        filter: {\n          requestHost: \"nibuno.github.io\"\n          requestPath_like: \"/emoemo/%\"\n          datetime_geq: \"${__timeFrom:date:iso}\"\n          datetime_lt: \"${__timeTo:date:iso}\"\n        }\n      ) {\n        sum { visits }\n        count\n      }\n    }\n  }\n}"
+          },
+          "root_selector": "data.viewer.accounts.0.rumPageloadEventsAdaptiveGroups",
+          "columns": [
+            {
+              "selector": "sum.visits",
+              "text": "訪問数",
+              "type": "number"
+            },
+            {
+              "selector": "count",
+              "text": "ページビュー",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "日付": 0,
+              "訪問数": 1,
+              "ページビュー": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "訪問数・ページビューの日別推移",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_WEB_ANALYTICS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_WEB_ANALYTICS}"
+          },
+          "type": "graphql",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/graphql",
+          "url_options": {
+            "method": "POST",
+            "body_type": "graphql",
+            "body_content_type": "application/json",
+            "body_graphql_query": "{\n  viewer {\n    accounts(filter: { accountTag: \"${cf_account_id}\" }) {\n      rumPageloadEventsAdaptiveGroups(\n        limit: 1000\n        orderBy: [date_ASC]\n        filter: {\n          requestHost: \"nibuno.github.io\"\n          requestPath_like: \"/emoemo/%\"\n          datetime_geq: \"${__timeFrom:date:iso}\"\n          datetime_lt: \"${__timeTo:date:iso}\"\n        }\n      ) {\n        dimensions { date }\n        sum { visits }\n        count\n      }\n    }\n  }\n}"
+          },
+          "root_selector": "data.viewer.accounts.0.rumPageloadEventsAdaptiveGroups",
+          "columns": [
+            {
+              "selector": "dimensions.date",
+              "text": "日付",
+              "type": "timestamp"
+            },
+            {
+              "selector": "sum.visits",
+              "text": "訪問数",
+              "type": "number"
+            },
+            {
+              "selector": "count",
+              "text": "ページビュー",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "日付": 0,
+              "訪問数": 1,
+              "ページビュー": 2
+            }
+          }
+        }
+      ]
     }
   ]
 }
