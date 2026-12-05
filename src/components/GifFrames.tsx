@@ -67,6 +67,24 @@ function GifFrames({
   onAdd,
   onDelete,
 }: GifFramesProps) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const focusIndexAfterDelete = useRef<number | null>(null);
+
+  // 削除したボタンは消えるので、フォーカスを同じ位置のコマ（末尾なら一つ前）の入力欄へ移す。
+  // 移さないと body に落ちるか、key が index なので次のコマの削除ボタンに残ってしまう
+  useEffect(() => {
+    const index = focusIndexAfterDelete.current;
+    if (index === null) return;
+    focusIndexAfterDelete.current = null;
+    const textareas = listRef.current?.querySelectorAll("textarea");
+    textareas?.[Math.min(index, textareas.length - 1)]?.focus();
+  }, [frames.length]);
+
+  const handleDelete = (index: number) => {
+    focusIndexAfterDelete.current = index;
+    onDelete(index);
+  };
+
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
@@ -83,7 +101,7 @@ function GifFrames({
           ＋ 追加
         </Button>
       </div>
-      <ol className="flex flex-col gap-2">
+      <ol ref={listRef} className="flex flex-col gap-2">
         {frames.map((frame, index) => (
           <li key={index} className="flex items-center gap-1.5">
             <FrameTextArea
@@ -96,8 +114,7 @@ function GifFrames({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => onDelete(index)}
-              tabIndex={-1}
+              onClick={() => handleDelete(index)}
               disabled={frames.length <= 2}
               aria-label={`${index + 1}コマ目を削除`}
             >
