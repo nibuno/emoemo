@@ -121,3 +121,39 @@ test("末尾のコマを削除すると、一つ前のコマの入力欄にフ�
   await expect(page.getByRole("textbox", { name: "2コマ目のテキスト" })).toBeFocused();
   await expect(page.getByRole("button", { name: "2コマ目を削除" })).toBeDisabled();
 });
+
+function downloadButtonBottom(page: Page) {
+  return page.getByRole("button", { name: /をダウンロード$/ })
+    .evaluate((button) => button.getBoundingClientRect().bottom);
+}
+
+function switchBackToImage(page: Page) {
+  return page.getByRole("group", { name: "保存形式" })
+    .getByRole("button", { pressed: false }).click();
+}
+
+test("PC 幅で画像と GIF を往復してもダウンロードボタンの下端が揃う", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const fontBottom = await page.getByRole("group", { name: "フォント" })
+    .evaluate((group) => group.getBoundingClientRect().bottom);
+  await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(fontBottom, 0);
+  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(fontBottom, 0);
+  await switchBackToImage(page);
+  await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(fontBottom, 0);
+});
+
+test.describe("スマートフォン幅から開始", () => {
+  test.use({ viewport: { width: 390, height: 900 } });
+
+  test("GIF のまま PC 幅に広げてから画像に戻してもボタンが動かない", async ({ page }) => {
+    await page.getByRole("button", { name: "GIF", exact: true }).click();
+    const frame = page.getByRole("textbox", { name: "1コマ目のテキスト" });
+    await frame.fill("OK");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(frame).toBeFocused();
+    const gifBottom = await downloadButtonBottom(page);
+    await switchBackToImage(page);
+    await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(gifBottom, 0);
+  });
+});
