@@ -23,6 +23,7 @@ import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
+import { useRememberedHeight } from "./hooks/useRememberedHeight";
 import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, MAX_GIF_FRAMES } from "./constants";
 import type { BackgroundMode } from "./types";
 import type { GifFrame } from "./types/gif";
@@ -156,6 +157,8 @@ function downloadBlob(blob: Blob, fileName: string): void {
 
 function App() {
   const [mode, setMode] = useState<OutputMode>("image");
+  // 画像のときの右カラムの高さ。GIFに切り替えてもダウンロードボタンの位置を変えない
+  const [resultColumnRef, imageColumnHeight] = useRememberedHeight<HTMLDivElement>(mode === "image");
   const [background, setBackground] = useState(() => loadBackground());
   const backgroundColor = BACKGROUND_COLORS[background];
   const [frames, setFrames] = useState<GifFrame[]>([{ ...DEFAULT_GIF_FRAME }]);
@@ -481,7 +484,15 @@ function App() {
         </div>
 
         {/* 画像では右を左と同じ高さに伸ばし、ダウンロードボタンの下端を揃える。GIFは左が長いので右を追従させる */}
-        <div className={mode === "image" ? "lg:grid lg:self-stretch" : "lg:sticky lg:top-8"}>
+        <div
+          ref={resultColumnRef}
+          className={mode === "image"
+            ? "lg:grid lg:self-stretch"
+            : "lg:grid lg:min-h-(--image-column-height) lg:sticky lg:top-8"}
+          style={imageColumnHeight === undefined
+            ? undefined
+            : { "--image-column-height": `${imageColumnHeight}px` } as React.CSSProperties}
+        >
         <Section label="できあがり">
           <MainPreview frame={previewFrame} backgroundColor={backgroundColor} />
 
