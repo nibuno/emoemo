@@ -480,7 +480,8 @@ function App() {
         </Section>
         </div>
 
-        <div className="lg:sticky lg:top-8">
+        {/* 画像では右を左と同じ高さに伸ばし、ダウンロードボタンの下端を揃える。GIFは左が長いので右を追従させる */}
+        <div className={mode === "image" ? "lg:grid lg:self-stretch" : "lg:sticky lg:top-8"}>
         <Section label="できあがり">
           <MainPreview frame={previewFrame} backgroundColor={backgroundColor} />
 
@@ -490,7 +491,7 @@ function App() {
             backgroundColor={backgroundColor}
           />
 
-          <div className="flex flex-col items-center gap-1">
+          <div className="mt-auto flex flex-col items-center gap-1">
             <Button
               variant="primary"
               size="lg"
