@@ -97,7 +97,6 @@ function GifFrames({
               variant="ghost"
               size="sm"
               onClick={() => onDelete(index)}
-              tabIndex={-1}
               disabled={frames.length <= 2}
               aria-label={`${index + 1}コマ目を削除`}
             >

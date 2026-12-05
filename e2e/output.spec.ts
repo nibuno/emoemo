@@ -86,3 +86,13 @@ test("選択肢のまとまりはそれぞれ1つのグループとして読み�
   await page.getByRole("button", { name: "GIF", exact: true }).click();
   await expect(page.getByRole("group", { name: "GIFのテンポ", exact: true })).toHaveCount(1);
 });
+
+test("コマが 3 つ以上あるとき、キーボードで削除ボタンに移動して削除できる", async ({ page }) => {
+  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("button", { name: "＋ 追加" }).click();
+  await page.getByRole("textbox", { name: "1コマ目のテキスト" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "1コマ目を削除" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "3コマ目のテキスト" })).toHaveCount(0);
+});
