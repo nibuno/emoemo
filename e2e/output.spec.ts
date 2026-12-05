@@ -65,9 +65,9 @@ async function downloadImage(page: Page, buttonName: string, fileName: string) {
   return readFile(await download.path());
 }
 
-test("画像を PNG ファイルとしてダウンロードできる", async ({ page }) => {
+test("PNG ファイルをダウンロードできる", async ({ page }) => {
   await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("OK");
-  const bytes = await downloadImage(page, "画像をダウンロード", "OK.png");
+  const bytes = await downloadImage(page, "PNGをダウンロード", "OK.png");
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
 });
 
