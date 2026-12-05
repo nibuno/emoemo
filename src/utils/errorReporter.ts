@@ -20,14 +20,9 @@ const environment = import.meta.env.PROD ? "production" : "development";
 export function initErrorReporter(): void {
   if (!dsn) return;
 
-  // 本番は Vite のアプリ本体、開発時は src 配下の既知のファイルだけをスタックに残す。
+  // 本番は Vite のアプリ本体、開発時は dev サーバーが配信する src 配下だけをスタックに残す。
   const bundle = import.meta.url.split(/[?#]/)[0];
-  const sourceFiles = new Set([bundle]);
-  if (import.meta.env.DEV) {
-    for (const path of Object.keys(import.meta.glob("../**/*.{ts,tsx}"))) {
-      sourceFiles.add(new URL(path, bundle).href);
-    }
-  }
+  const devSourceRoot = import.meta.env.DEV ? new URL("../", bundle).href : null;
 
   init({
     dsn,
@@ -69,7 +64,9 @@ export function initErrorReporter(): void {
             stacktrace: {
               frames: frames.flatMap(({ filename, lineno, colno }) => {
                 const file = filename?.split(/[?#]/)[0];
-                return file && sourceFiles.has(file) ? [{ filename: file, lineno, colno }] : [];
+                if (!file) return [];
+                const isSource = file === bundle || (devSourceRoot !== null && file.startsWith(devSourceRoot));
+                return isSource ? [{ filename: file, lineno, colno }] : [];
               }),
             },
           }],
