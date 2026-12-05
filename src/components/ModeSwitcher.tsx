@@ -8,7 +8,7 @@ interface ModeSwitcherProps {
 }
 
 const MODE_OPTIONS: readonly SegmentedOption<OutputMode>[] = [
-  { value: "image", label: "画像" },
+  { value: "image", label: "PNG" },
   { value: "gif", label: "GIF" },
 ];
 
