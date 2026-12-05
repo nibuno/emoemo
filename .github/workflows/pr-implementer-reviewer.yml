@@ -1,0 +1,35 @@
+name: PR implementer and reviewer
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-implementer-reviewer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: PR implementer and reviewer
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test review rules
+        run: python3 -B -m unittest discover -s .github/scripts -p test_pr_implementer_reviewer.py
+
+      - name: Check implementer and reviewer in the PR description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.html+json' \
+            "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body_html // ""' > "$RUNNER_TEMP/pr-body.html"
+          python3 .github/scripts/pr_implementer_reviewer.py < "$RUNNER_TEMP/pr-body.html"
