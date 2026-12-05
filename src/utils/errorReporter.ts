@@ -14,20 +14,33 @@ const reportableErrorTypes = new Set([
   "OperationError", "QuotaExceededError", "SecurityError", "TimeoutError",
 ]);
 
+// 開発時に dev サーバーが配信するソースの拡張子。実在のファイル一覧とは
+// 照合しないので、配信元のパスに加えてここで絞る。
+const devSourceExtensions = [".ts", ".tsx", ".css"];
+
 const dsn = import.meta.env.VITE_SENTRY_DSN?.trim();
 const environment = import.meta.env.PROD ? "production" : "development";
 
 export function initErrorReporter(): void {
   if (!dsn) return;
 
-  // 本番は Vite のアプリ本体、開発時は src 配下の既知のファイルだけをスタックに残す。
+  // 本番は Vite のアプリ本体、開発時は dev サーバーが配信する src 配下の
+  // ソースだけをスタックに残す。
   const bundle = import.meta.url.split(/[?#]/)[0];
-  const sourceFiles = new Set([bundle]);
-  if (import.meta.env.DEV) {
-    for (const path of Object.keys(import.meta.glob("../**/*.{ts,tsx}"))) {
-      sourceFiles.add(new URL(path, bundle).href);
+  const devSourceRoot = import.meta.env.DEV ? new URL("../", bundle).href : null;
+  // 文字列のまま前方一致を見ると、".." を含むパスが src の外を指していても通る。
+  // URL として解決し、正規化したあとの文字列で判定し、それを送る。
+  const devSourceUrl = (file: string): string | null => {
+    if (devSourceRoot === null) return null;
+    let resolved: string;
+    try {
+      resolved = new URL(file).href;
+    } catch {
+      return null;
     }
-  }
+    if (!resolved.startsWith(devSourceRoot)) return null;
+    return devSourceExtensions.some((extension) => resolved.endsWith(extension)) ? resolved : null;
+  };
 
   init({
     dsn,
@@ -69,7 +82,10 @@ export function initErrorReporter(): void {
             stacktrace: {
               frames: frames.flatMap(({ filename, lineno, colno }) => {
                 const file = filename?.split(/[?#]/)[0];
-                return file && sourceFiles.has(file) ? [{ filename: file, lineno, colno }] : [];
+                if (!file) return [];
+                if (file === bundle) return [{ filename: file, lineno, colno }];
+                const source = devSourceUrl(file);
+                return source === null ? [] : [{ filename: source, lineno, colno }];
               }),
             },
           }],
