@@ -30,7 +30,7 @@ export interface InkMetrics {
 }
 
 /** 1 行分の作業用キャンバスの大きさと、字形を描き始める位置 */
-export interface LineBox {
+interface LineBox {
   width: number;
   height: number;
   drawX: number;

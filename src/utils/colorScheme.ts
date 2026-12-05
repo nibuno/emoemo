@@ -3,7 +3,7 @@ import type { ColorScheme } from "../types";
 // index.html と privacy.html の先頭のスクリプトも同じキーを読む。変えるときは3か所そろえる
 const STORAGE_KEY = "emoemo:color-scheme";
 
-export function isColorScheme(value: unknown): value is ColorScheme {
+function isColorScheme(value: unknown): value is ColorScheme {
   return value === "light" || value === "dark";
 }
 

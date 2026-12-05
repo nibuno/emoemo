@@ -1,6 +1,6 @@
 export type BackgroundMode = "white" | "dark" | "transparent";
 
-export interface EmojiSettings {
+interface EmojiSettings {
   text: string;
   fontFamily: string;
   textColor: string;

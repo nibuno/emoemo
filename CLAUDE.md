@@ -14,6 +14,7 @@
 npm run dev      # 開発サーバー起動 → http://localhost:5173/emoemo/
 npm run build    # 本番ビルド
 npm run lint     # ESLint実行
+npm run knip     # 使われていないファイル・export・依存・循環参照の検出
 npm run preview  # ビルド後のプレビュー
 ```
 
