@@ -47,7 +47,7 @@ for (const preset of [undefined, COLOR_OPTIONS[1]]) {
       await expect(color).toHaveAttribute("aria-pressed", "true");
     }
 
-    const preview = page.getByLabel("プレビュー", { exact: true });
+    const preview = page.getByLabel("完成プレビュー", { exact: true });
     await expect.poll(() => inkCoverage(preview)).toBeGreaterThan(0.01);
     const placeholderCoverage = await inkCoverage(preview);
 
