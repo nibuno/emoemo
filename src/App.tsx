@@ -23,6 +23,7 @@ import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
+import { useImageColumnHeight } from "./hooks/useImageColumnHeight";
 import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, MAX_GIF_FRAMES } from "./constants";
 import type { BackgroundMode } from "./types";
 import type { GifFrame } from "./types/gif";
@@ -156,6 +157,7 @@ function downloadBlob(blob: Blob, fileName: string): void {
 
 function App() {
   const [mode, setMode] = useState<OutputMode>("image");
+  const { columnRef, imageColumnHeight, imageLayout } = useImageColumnHeight(mode === "image");
   const [background, setBackground] = useState(() => loadBackground());
   const backgroundColor = BACKGROUND_COLORS[background];
   const [frames, setFrames] = useState<GifFrame[]>([{ ...DEFAULT_GIF_FRAME }]);
@@ -428,7 +430,8 @@ function App() {
           <ModeSwitcher mode={mode} onChange={handleModeChange} />
 
           {mode === "gif" && (
-            <>
+            // 初回の高さ計測中もコマの入力欄は残し、フォーカスと選択範囲を保つ。
+            <div className={imageLayout ? "absolute" : "contents"}>
               <GifFrames
                 frames={frames}
                 selectedIndex={selectedFrameIndex}
@@ -446,7 +449,7 @@ function App() {
                 currentIndex={gifPlayback.currentIndex}
                 frameCount={frames.length}
               />
-            </>
+            </div>
           )}
 
           <TextInput
@@ -456,7 +459,7 @@ function App() {
             surpriseLoading={autoStyleStatus === "loading"}
             surpriseError={autoStyleError}
             surpriseReason={autoStyleReason}
-            showTextInput={mode === "image"}
+            showTextInput={imageLayout}
           />
         </Section>
 
@@ -480,7 +483,16 @@ function App() {
         </Section>
         </div>
 
-        <div className="lg:sticky lg:top-8">
+        {/* 画像では右を左と同じ高さに伸ばし、ダウンロードボタンの下端を揃える。GIFは左が長いので右を追従させる */}
+        <div
+          ref={columnRef}
+          className={imageLayout
+            ? "lg:grid lg:self-stretch"
+            : "lg:grid lg:min-h-(--image-column-height) lg:sticky lg:top-8"}
+          style={imageColumnHeight === undefined
+            ? undefined
+            : { "--image-column-height": `${imageColumnHeight}px` } as React.CSSProperties}
+        >
         <Section label="できあがり">
           <MainPreview frame={previewFrame} backgroundColor={backgroundColor} />
 
@@ -490,7 +502,7 @@ function App() {
             backgroundColor={backgroundColor}
           />
 
-          <div className="flex flex-col items-center gap-1">
+          <div className="mt-auto flex flex-col items-center gap-1">
             <Button
               variant="primary"
               size="lg"
