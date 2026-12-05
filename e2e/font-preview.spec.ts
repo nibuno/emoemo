@@ -58,7 +58,7 @@ function hasSquareGlyph(preview: Locator) {
 
 test("遅れて届いた漢字のフォントを完成プレビューとフォント一覧に反映する", async ({ page }) => {
   const font = await openWithDelayedKanji(page);
-  const preview = page.getByLabel("プレビュー", { exact: true });
+  const preview = page.getByLabel("完成プレビュー", { exact: true });
   const card = page.getByRole("button", { name: "ポップ" }).locator("canvas");
 
   await expect.poll(() => hasInputText(preview)).toBe(true);
@@ -71,7 +71,7 @@ test("遅れて届いた漢字のフォントを完成プレビューとフォ�
 test("読み込み中にフォントを切り替えても最後の選択を表示する", async ({ page }) => {
   const font = await openWithDelayedKanji(page);
   await page.getByRole("button", { name: "モダン" }).click();
-  const preview = page.getByLabel("プレビュー", { exact: true });
+  const preview = page.getByLabel("完成プレビュー", { exact: true });
   await expect.poll(() => hasInputText(preview)).toBe(true);
   const before = await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   await font.release();
@@ -85,7 +85,7 @@ test("フォントを取得できなくても入力内容を表示する", async
   const font = await openWithDelayedKanji(page);
   await font.fail();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  const preview = page.getByLabel("プレビュー", { exact: true });
+  const preview = page.getByLabel("完成プレビュー", { exact: true });
   await expect.poll(() => hasInputText(preview)).toBe(true);
   expect(await hasSquareGlyph(preview)).toBe(false);
 });

@@ -119,7 +119,7 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
   return (
     <section aria-labelledby="theme-preview-title" className="flex flex-col gap-2">
       <h3 id="theme-preview-title" className="flex items-baseline gap-2 text-sm font-bold text-gray-700 dark:text-gray-300">
-        Slackでの見え方
+        プレビュー
         {isEmpty && <span className="text-xs font-normal text-gray-400">未入力</span>}
       </h3>
 
