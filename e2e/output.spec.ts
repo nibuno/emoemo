@@ -47,12 +47,13 @@ for (const preset of [undefined, COLOR_OPTIONS[1]]) {
       await expect(color).toHaveAttribute("aria-pressed", "true");
     }
 
-    const preview = page.getByLabel("完成プレビュー", { exact: true });
-    await expect.poll(() => inkCoverage(preview)).toBeGreaterThan(0.01);
-    const placeholderCoverage = await inkCoverage(preview);
+    const placeholder = page.getByLabel("完成プレビュー（未入力）", { exact: true });
+    await expect.poll(() => inkCoverage(placeholder)).toBeGreaterThan(0.01);
+    const placeholderCoverage = await inkCoverage(placeholder);
 
     // 塗りつぶした四角は「未入力」より広い面積を占める。字形の細部はOSに任せる。
     await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("■");
+    const preview = page.getByLabel("完成プレビュー", { exact: true });
     await expect.poll(() => inkCoverage(preview)).toBeGreaterThan(placeholderCoverage + 0.05);
   });
 }
