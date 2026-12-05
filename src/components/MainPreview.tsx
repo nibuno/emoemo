@@ -31,7 +31,7 @@ function MainPreview({ frame, backgroundColor }: MainPreviewProps) {
       data-transparent={backgroundColor === null}
       className="mx-auto rounded-xl border border-gray-200 dark:border-gray-700"
       style={{ width: PREVIEW_SIZE, height: PREVIEW_SIZE }}
-      aria-label="完成プレビュー"
+      aria-label={isEmpty ? "完成プレビュー（未入力）" : "完成プレビュー"}
     />
   );
 }
