@@ -203,8 +203,23 @@ describe("beforeSend", () => {
     ).toEqual([]);
   });
 
-  it("URL として解決できないフレームは残さない", async () => {
-    expect(await framesOf([{ filename: "utils/gifRenderer.ts", lineno: 1, colno: 2 }])).toEqual([]);
+  it("src 配下を指すパスは、正規化した名前で送る", async () => {
+    expect(
+      await framesOf([{ filename: `${srcRoot}./utils/fileName.ts`, lineno: 1, colno: 2 }]),
+    ).toEqual([{ filename: `${srcRoot}utils/fileName.ts`, lineno: 1, colno: 2 }]);
+  });
+
+  it("URL として解決できないフレームは、そのフレームだけを落とす", async () => {
+    expect(
+      await framesOf([
+        { filename: `${srcRoot}utils/fileName.ts`, lineno: 1, colno: 2 },
+        { filename: "utils/gifRenderer.ts", lineno: 3, colno: 4 },
+        { filename: `${srcRoot}App.tsx`, lineno: 5, colno: 6 },
+      ]),
+    ).toEqual([
+      { filename: `${srcRoot}utils/fileName.ts`, lineno: 1, colno: 2 },
+      { filename: `${srcRoot}App.tsx`, lineno: 5, colno: 6 },
+    ]);
   });
 
   it("src 配下のソースはどの拡張子でも残す", async () => {
