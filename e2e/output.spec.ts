@@ -87,12 +87,37 @@ test("選択肢のまとまりはそれぞれ1つのグループとして読み�
   await expect(page.getByRole("group", { name: "GIFのテンポ", exact: true })).toHaveCount(1);
 });
 
-test("コマが 3 つ以上あるとき、キーボードで削除ボタンに移動して削除できる", async ({ page }) => {
+async function fillFrames(page: Page, texts: string[]) {
   await page.getByRole("button", { name: "GIF", exact: true }).click();
-  await page.getByRole("button", { name: "＋ 追加" }).click();
-  await page.getByRole("textbox", { name: "1コマ目のテキスト" }).focus();
+  for (let index = 2; index < texts.length; index++) {
+    await page.getByRole("button", { name: "＋ 追加" }).click();
+  }
+  for (const [index, text] of texts.entries()) {
+    await page.getByRole("textbox", { name: `${index + 1}コマ目のテキスト` }).fill(text);
+  }
+}
+
+async function frameTexts(page: Page) {
+  return page.getByRole("textbox", { name: /コマ目のテキスト$/ }).evaluateAll(
+    (textareas) => textareas.map((textarea) => (textarea as HTMLTextAreaElement).value),
+  );
+}
+
+test("キーボードで削除ボタンに移動して削除すると、同じ位置のコマの入力欄にフォーカスが移る", async ({ page }) => {
+  await fillFrames(page, ["A", "B", "C", "D"]);
+  await page.getByRole("textbox", { name: "2コマ目のテキスト" }).focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "1コマ目を削除" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "2コマ目を削除" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("textbox", { name: "3コマ目のテキスト" })).toHaveCount(0);
+  expect(await frameTexts(page)).toEqual(["A", "C", "D"]);
+  await expect(page.getByRole("textbox", { name: "2コマ目のテキスト" })).toBeFocused();
+});
+
+test("末尾のコマを削除すると、一つ前のコマの入力欄にフォーカスが移る", async ({ page }) => {
+  await fillFrames(page, ["A", "B", "C"]);
+  await page.getByRole("button", { name: "3コマ目を削除" }).focus();
+  await page.keyboard.press("Enter");
+  expect(await frameTexts(page)).toEqual(["A", "B"]);
+  await expect(page.getByRole("textbox", { name: "2コマ目のテキスト" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "2コマ目を削除" })).toBeDisabled();
 });
