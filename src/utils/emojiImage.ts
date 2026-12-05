@@ -40,7 +40,7 @@ async function drawEmoji({
   return canvas.toDataURL("image/png");
 }
 
-export function blobToDataUrl(blob: Blob): Promise<string> {
+function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

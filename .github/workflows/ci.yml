@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, test and build
+    name: Lint, knip, test and build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,6 +28,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Unused files, exports, dependencies and cycles
+        run: npm run knip
 
       - name: Unit tests
         run: npm test

@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // privacy.html が <link rel="stylesheet"> で読み込む CSS。knip は HTML の
+  // <script src> は辿るが <link href> は辿らないので、入口として明示する。
+  // index.css は main.tsx が import しているため、ここに書く必要はない。
+  "entry": ["src/privacy.css"],
+  // 循環参照は既定では報告だけで終了コードが 0 のままなので、エラーに上げる。
+  // 検査自体を有効にするには knip を --cycles で呼ぶ必要がある（package.json の knip スクリプト）。
+  "rules": {
+    "cycles": "error"
+  }
+}
