@@ -14,15 +14,23 @@ const reportableErrorTypes = new Set([
   "OperationError", "QuotaExceededError", "SecurityError", "TimeoutError",
 ]);
 
+// 開発時に dev サーバーが配信するソースの拡張子。実在のファイル一覧とは
+// 照合しないので、配信元のパスに加えてここで絞る。
+const devSourceExtensions = [".ts", ".tsx", ".css"];
+
 const dsn = import.meta.env.VITE_SENTRY_DSN?.trim();
 const environment = import.meta.env.PROD ? "production" : "development";
 
 export function initErrorReporter(): void {
   if (!dsn) return;
 
-  // 本番は Vite のアプリ本体、開発時は dev サーバーが配信する src 配下だけをスタックに残す。
+  // 本番は Vite のアプリ本体、開発時は dev サーバーが配信する src 配下の
+  // ソースだけをスタックに残す。
   const bundle = import.meta.url.split(/[?#]/)[0];
   const devSourceRoot = import.meta.env.DEV ? new URL("../", bundle).href : null;
+  const isDevSource = (file: string) =>
+    devSourceRoot !== null && file.startsWith(devSourceRoot) &&
+    devSourceExtensions.some((extension) => file.endsWith(extension));
 
   init({
     dsn,
@@ -65,8 +73,7 @@ export function initErrorReporter(): void {
               frames: frames.flatMap(({ filename, lineno, colno }) => {
                 const file = filename?.split(/[?#]/)[0];
                 if (!file) return [];
-                const isSource = file === bundle || (devSourceRoot !== null && file.startsWith(devSourceRoot));
-                return isSource ? [{ filename: file, lineno, colno }] : [];
+                return file === bundle || isDevSource(file) ? [{ filename: file, lineno, colno }] : [];
               }),
             },
           }],
