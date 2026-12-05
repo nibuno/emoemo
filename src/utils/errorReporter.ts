@@ -28,9 +28,19 @@ export function initErrorReporter(): void {
   // ソースだけをスタックに残す。
   const bundle = import.meta.url.split(/[?#]/)[0];
   const devSourceRoot = import.meta.env.DEV ? new URL("../", bundle).href : null;
-  const isDevSource = (file: string) =>
-    devSourceRoot !== null && file.startsWith(devSourceRoot) &&
-    devSourceExtensions.some((extension) => file.endsWith(extension));
+  // 文字列のまま前方一致を見ると、".." を含むパスが src の外を指していても通る。
+  // URL として解決し、正規化したあとの文字列で判定し、それを送る。
+  const devSourceUrl = (file: string): string | null => {
+    if (devSourceRoot === null) return null;
+    let resolved: string;
+    try {
+      resolved = new URL(file).href;
+    } catch {
+      return null;
+    }
+    if (!resolved.startsWith(devSourceRoot)) return null;
+    return devSourceExtensions.some((extension) => resolved.endsWith(extension)) ? resolved : null;
+  };
 
   init({
     dsn,
@@ -73,7 +83,9 @@ export function initErrorReporter(): void {
               frames: frames.flatMap(({ filename, lineno, colno }) => {
                 const file = filename?.split(/[?#]/)[0];
                 if (!file) return [];
-                return file === bundle || isDevSource(file) ? [{ filename: file, lineno, colno }] : [];
+                if (file === bundle) return [{ filename: file, lineno, colno }];
+                const source = devSourceUrl(file);
+                return source === null ? [] : [{ filename: source, lineno, colno }];
               }),
             },
           }],

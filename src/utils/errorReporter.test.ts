@@ -21,6 +21,8 @@ async function loadBeforeSend(): Promise<(event: ErrorEvent, hint?: EventHint) =
 const bundle = new URL("./errorReporter.ts", import.meta.url).href;
 const srcRoot = new URL("../", bundle).href;
 const projectRoot = new URL("../../", bundle).href;
+/** 配信元だけが違い、パスは src 配下と同じ URL。 */
+const otherOriginSrc = `http://example.com${new URL(srcRoot).pathname}`;
 
 function errorEvent(overrides: Partial<ErrorEvent> = {}): ErrorEvent {
   return {
@@ -184,13 +186,64 @@ describe("beforeSend", () => {
     ).toEqual([]);
   });
 
+  it("パスは src 配下でも配信元が違うフレームは残さない", async () => {
+    expect(
+      await framesOf([
+        { filename: `${otherOriginSrc}utils/gifRenderer.ts`, lineno: 1, colno: 2 },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("「..」で src の外を指すフレームは残さない", async () => {
+    expect(
+      await framesOf([
+        { filename: `${srcRoot}../outside.ts`, lineno: 1, colno: 2 },
+        { filename: `${srcRoot}utils/../../outside.ts`, lineno: 3, colno: 4 },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("URL として解決できないフレームは残さない", async () => {
+    expect(await framesOf([{ filename: "utils/gifRenderer.ts", lineno: 1, colno: 2 }])).toEqual([]);
+  });
+
+  it("src 配下のソースはどの拡張子でも残す", async () => {
+    expect(
+      await framesOf([
+        { filename: `${srcRoot}App.tsx`, lineno: 1, colno: 2 },
+        { filename: `${srcRoot}utils/fileName.ts`, lineno: 3, colno: 4 },
+        { filename: `${srcRoot}index.css`, lineno: 5, colno: 6 },
+      ]),
+    ).toEqual([
+      { filename: `${srcRoot}App.tsx`, lineno: 1, colno: 2 },
+      { filename: `${srcRoot}utils/fileName.ts`, lineno: 3, colno: 4 },
+      { filename: `${srcRoot}index.css`, lineno: 5, colno: 6 },
+    ]);
+  });
+
   it("src 配下でもソースの拡張子でないフレームは残さない", async () => {
     expect(
       await framesOf([
         { filename: `${srcRoot}ユーザーが入力した文字.png`, lineno: 1, colno: 2 },
         { filename: `${srcRoot}assets/logo.svg`, lineno: 3, colno: 4 },
+        // 配信された JS は dev サーバーの変換後のもので、src のソースではない。
+        { filename: `${srcRoot}vendor.js`, lineno: 5, colno: 6 },
+        // 拡張子は末尾で見る。途中に .ts があっても残さない。
+        { filename: `${srcRoot}ユーザーが入力した文字.ts.png`, lineno: 7, colno: 8 },
       ]),
     ).toEqual([]);
+  });
+
+  it("フレーム名の ? と # 以降を落として送る", async () => {
+    expect(
+      await framesOf([
+        { filename: `${srcRoot}App.tsx#ユーザーが入力した文字`, lineno: 1, colno: 2 },
+        { filename: `${srcRoot}utils/fileName.ts?t=123`, lineno: 3, colno: 4 },
+      ]),
+    ).toEqual([
+      { filename: `${srcRoot}App.tsx`, lineno: 1, colno: 2 },
+      { filename: `${srcRoot}utils/fileName.ts`, lineno: 3, colno: 4 },
+    ]);
   });
 
   it("本番ビルドでは src 配下のフレームを残さず、アプリ本体だけを残す", async () => {
