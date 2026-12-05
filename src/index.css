@@ -1,5 +1,25 @@
 @import "tailwindcss";
 
+/* OS の設定ではなく、html に付けた .dark で切り替える。付け外しは useColorScheme が行う */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+/* 配色を切り替える瞬間だけ付ける。useColorScheme の applyColorScheme を参照 */
+.color-scheme-switching,
+.color-scheme-switching *,
+.color-scheme-switching *::before,
+.color-scheme-switching *::after {
+  transition: none !important;
+}
+
 body {
   margin: 0;
+  @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100;
 }

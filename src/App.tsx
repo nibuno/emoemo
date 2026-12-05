@@ -412,7 +412,7 @@ function App() {
   }, [background, backgroundColor, canDownload, frames, isDownloading, mode, selectedFontIndex, selectedFrame, tempoIndex, text, textColor]);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white dark:bg-gray-950">
       <EmojiRain drops={emojiDrops} onDropEnd={handleEmojiDropEnd} />
 
       <SiteHeader logoRef={logoRef} onLogoClick={handleLogoClick} />
@@ -509,7 +509,7 @@ function App() {
                 : `${mode === "gif" ? "GIF" : "画像"}をダウンロード`}
             </Button>
             {downloadError && (
-              <p className="text-xs text-red-600">{downloadError}</p>
+              <p className="text-xs text-red-600 dark:text-red-400">{downloadError}</p>
             )}
           </div>
         </Section>

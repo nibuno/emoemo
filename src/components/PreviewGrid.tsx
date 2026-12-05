@@ -49,27 +49,27 @@ function FontCard({
       onClick={onClick}
       aria-pressed={isSelected}
       className={`
-        relative flex flex-col items-center gap-1 p-1.5 rounded-xl bg-white
+        relative flex flex-col items-center gap-1 p-1.5 rounded-xl bg-white dark:bg-gray-900
         transition-shadow duration-150 select-none
-        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900
+        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 dark:focus-visible:outline-gray-100
         ${isSelected
-          ? 'shadow-[inset_0_0_0_2.5px_#111827]'
-          : 'shadow-[inset_0_0_0_1.5px_#e5e7eb] hover:shadow-[inset_0_0_0_1.5px_#9ca3af]'}
+          ? 'shadow-[inset_0_0_0_2.5px_#111827] dark:shadow-[inset_0_0_0_2.5px_#f3f4f6]'
+          : 'shadow-[inset_0_0_0_1.5px_#e5e7eb] hover:shadow-[inset_0_0_0_1.5px_#9ca3af] dark:shadow-[inset_0_0_0_1.5px_#374151] dark:hover:shadow-[inset_0_0_0_1.5px_#6b7280]'}
       `}
     >
       <canvas
         ref={canvasRef}
         data-transparent={backgroundColor === null}
-        className="aspect-square w-full max-w-18 rounded-lg border border-gray-100"
+        className="aspect-square w-full max-w-18 rounded-lg border border-gray-100 dark:border-gray-800"
       />
-      <span className={`text-xs font-bold ${isSelected ? 'text-gray-900' : 'text-gray-500'}`}>
+      <span className={`text-xs font-bold ${isSelected ? 'text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'}`}>
         {font.label}
       </span>
       {isSelected && (
         <span
           aria-hidden="true"
           className="absolute -top-1.5 -right-1.5 grid h-[18px] w-[18px] place-items-center
-            rounded-full bg-gray-900 text-[11px] font-bold text-white"
+            rounded-full bg-gray-900 text-[11px] font-bold text-white dark:bg-gray-100 dark:text-gray-900"
         >
           ✓
         </span>
@@ -81,7 +81,7 @@ function FontCard({
 function PreviewGrid({ text, textColor, backgroundColor, fonts, selectedFontIndex, onFontSelect }: PreviewGridProps) {
   return (
     <div>
-      <label className="block text-sm font-bold text-gray-700 mb-2 select-none">
+      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
         フォント
       </label>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">

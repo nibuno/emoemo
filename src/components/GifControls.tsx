@@ -37,7 +37,7 @@ function GifControls({
         <Button variant="secondary" size="sm" onClick={onTogglePlaying}>
           {isPlaying ? "一時停止" : "再生"}
         </Button>
-        <span className="text-xs text-gray-500">{currentIndex + 1} / {frameCount}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">{currentIndex + 1} / {frameCount}</span>
       </div>
       <Segmented
         options={tempoChoices}

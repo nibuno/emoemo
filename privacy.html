@@ -6,6 +6,23 @@
     <title>プライバシーポリシー | emoemo</title>
     <meta name="description" content="emoemo での入力した文字の取り扱い、外部への情報送信、ブラウザに保存する情報について。" />
     <link rel="canonical" href="https://nibuno.github.io/emoemo/privacy.html" />
+    <!-- 描画の前に配色を決める。React を待つと、ダークモードでも一瞬白い画面が出る。
+         キーと値は src/utils/colorScheme.ts とそろえる -->
+    <script>
+      (function () {
+        var scheme = null;
+        try { scheme = localStorage.getItem("emoemo:color-scheme"); } catch (e) {}
+        if (scheme !== "light" && scheme !== "dark") {
+          scheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.classList.toggle("dark", scheme === "dark");
+      })();
+    </script>
+    <!-- CSS が届く前の背景色。開発サーバーでは CSS を JS が後から差し込むので、
+         これがないとダークを選んでいても白い画面が一瞬出る。色は index.css の body とそろえる -->
+    <style>
+      :root.dark { color-scheme: dark; background-color: #030712; }
+    </style>
     <link rel="icon" type="image/png" href="./favicon.png" />
     <link rel="stylesheet" href="/src/index.css" />
     <link rel="stylesheet" href="/src/privacy.css" />
@@ -15,7 +32,7 @@
     <div class="max-w-2xl lg:max-w-5xl mx-auto px-8 py-8">
       <main class="policy">
         <h1>プライバシーポリシー</h1>
-        <p>最終更新: 2026年12月4日</p>
+        <p>最終更新: 2026年12月5日</p>
         <div class="lede">
           <p>emoemo は入力した文字から Slack・Discord 用の絵文字を作る無料のツールです。登録は不要で、画像の生成はあなたのブラウザの中で行われます。</p>
           <p><strong>作った画像がサーバーに送られることはありません。</strong> ただし一部の機能とアクセス解析で、外部に情報を送っています。</p>
@@ -108,10 +125,11 @@
         <p>絵文字に使うフォントを <strong>Google Fonts</strong>（Google LLC）から読み込んでいます。このとき、あなたの IP アドレスとブラウザの種類が Google に渡ります。これは解析のための送信ではなく、フォントを表示するために必要な通信です。</p>
         <p>読み込んでいるフォントは Hachi Maru Pop、M PLUS Rounded 1c、Mochiy Pop One、Noto Sans JP、Noto Serif JP、Zen Kaku Gothic New の6つです。</p>
         <h2>ブラウザの中に保存している情報</h2>
-        <p>次の2つをあなたのブラウザの保存領域（localStorage）に置いています。<strong>保存した履歴を読み取って外部に送信することはありません。</strong></p>
+        <p>次の3つをあなたのブラウザの保存領域（localStorage）に置いています。<strong>保存した履歴を読み取って外部に送信することはありません。</strong></p>
         <ul>
           <li>作った絵文字の履歴（文字・フォント・色の設定。ロゴを連打すると降ってくる絵文字に使います）</li>
           <li>背景の選択（透過・白など、前回選んだもの）</li>
+          <li>画面の配色（ライトモードかダークモードか。切り替えボタンで選んだときだけ保存します）</li>
         </ul>
         <p>消したいときは、ブラウザのサイトデータを削除すれば消せます。</p>
         <h2>第三者への提供</h2>

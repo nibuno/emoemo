@@ -30,7 +30,7 @@ function ColorPanel({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <label className="block text-sm font-bold text-gray-700 mb-2 select-none">
+        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
           文字色
         </label>
         <div className="flex gap-3 flex-wrap">
@@ -42,14 +42,19 @@ function ColorPanel({
               aria-pressed={textColor === color.value}
               title={color.label}
               aria-label={color.label}
+              // 暗い背景では黒が沈むので、縁取りと選択の輪を明るくする
               className={`w-8 h-8 rounded-full transition-transform
-                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 ${
+                [--swatch-gap:white] dark:[--swatch-gap:var(--color-gray-950)]
+                dark:[--swatch-ring:var(--color-gray-100)]
+                dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)]
+                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900
+                dark:focus-visible:outline-gray-100 ${
                 textColor === color.value ? '' : 'hover:scale-110'
               }`}
               style={{
                 backgroundColor: color.value,
                 boxShadow: textColor === color.value
-                  ? `0 0 0 2px white, 0 0 0 4px ${color.value}`
+                  ? `0 0 0 2px var(--swatch-gap), 0 0 0 4px var(--swatch-ring, ${color.value})`
                   : undefined,
               }}
             />
@@ -58,7 +63,7 @@ function ColorPanel({
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-bold text-gray-700 select-none">背景</legend>
+        <legend className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">背景</legend>
         <Segmented
           options={BACKGROUND_OPTIONS}
           value={background}

@@ -29,7 +29,7 @@ function MainPreview({ frame, backgroundColor }: MainPreviewProps) {
     <canvas
       ref={canvasRef}
       data-transparent={backgroundColor === null}
-      className="mx-auto rounded-xl border border-gray-200"
+      className="mx-auto rounded-xl border border-gray-200 dark:border-gray-700"
       style={{ width: PREVIEW_SIZE, height: PREVIEW_SIZE }}
       aria-label="プレビュー"
     />
