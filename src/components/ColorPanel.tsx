@@ -36,26 +36,38 @@ function ColorPanel({
             <button
               key={color.value}
               type="button"
-              onClick={() => onColorChange(color.value)}
+              onClick={(event) => {
+                onColorChange(color.value);
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+                event.currentTarget.lastElementChild?.animate([
+                  { transform: "scale(1)", opacity: 0.9 },
+                  { transform: "scale(2)", opacity: 0 },
+                ], { duration: 480, easing: "cubic-bezier(.2,.8,.3,1)" });
+              }}
               aria-pressed={textColor === color.value}
               title={color.label}
               aria-label={color.label}
-              // 暗い背景では黒が沈むので、縁取りと選択の輪を明るくする
-              className={`w-8 h-8 rounded-full transition-transform
-                [--swatch-gap:white] dark:[--swatch-gap:var(--color-gray-950)]
-                dark:[--swatch-ring:var(--color-gray-100)]
-                dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)]
-                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900
-                dark:focus-visible:outline-gray-100 ${
-                textColor === color.value ? '' : 'hover:scale-110'
-              }`}
-              style={{
-                backgroundColor: color.value,
-                boxShadow: textColor === color.value
-                  ? `0 0 0 2px var(--swatch-gap), 0 0 0 4px var(--swatch-ring, ${color.value})`
-                  : undefined,
-              }}
-            />
+              // ホバーで広がった縁も、押し込んでいる間はクリックできる。
+              className={`group relative size-8 rounded-full
+                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 dark:focus-visible:outline-gray-100
+                ${textColor === color.value ? "" : "motion-safe:hover:before:absolute motion-safe:hover:before:-inset-[5%] before:rounded-full"}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`spring-press pointer-events-none absolute inset-0 rounded-full [--press-transform:scale(.8)]
+                  [--swatch-gap:white] dark:[--swatch-gap:var(--color-gray-950)] dark:[--swatch-ring:var(--color-gray-100)]
+                  dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)]
+                  ${textColor === color.value ? "" : "motion-safe:group-hover:group-not-active:transform-[scale(1.1)]"}`}
+                style={{
+                  backgroundColor: color.value,
+                  boxShadow: textColor === color.value
+                    ? `0 0 0 2px var(--swatch-gap), 0 0 0 4px var(--swatch-ring, ${color.value})`
+                    : undefined,
+                }}
+              />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border-2 opacity-0"
+                style={{ borderColor: color.value }} />
+            </button>
           ))}
         </div>
       </fieldset>

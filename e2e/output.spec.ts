@@ -61,6 +61,22 @@ test("ダウンロードボタンの上端を押して離しても保存でき�
   expect((await download).suggestedFilename()).toBe("EDGE.png");
 });
 
+test("文字色の縁とホバーで広がった縁を押しても選択できる", async ({ page }) => {
+  const colors = page.getByRole("group", { name: "文字色" });
+  const red = colors.getByRole("button", { name: "赤", exact: true });
+  await pressEdge(page, red, "right", 2);
+  await expect(red).toHaveAttribute("aria-pressed", "true");
+  const blue = colors.getByRole("button", { name: "青", exact: true });
+  await pressEdge(page, blue, "right", -1);
+  await expect(blue).toHaveAttribute("aria-pressed", "true");
+});
+
+test("フォントカードの右端を押して離しても選択できる", async ({ page }) => {
+  const card = page.getByRole("button", { name: "丸ゴシック", exact: true });
+  await pressEdge(page, card, "right", 1);
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+});
+
 for (const preset of [undefined, COLOR_OPTIONS[1]]) {
   test(`テキストを入力すると完成プレビューに文字が描かれる（${preset?.label ?? "既定色"}）`, async ({ page }) => {
     if (preset) {
