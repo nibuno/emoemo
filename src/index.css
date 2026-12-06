@@ -3,6 +3,18 @@
 /* OS の設定ではなく、html に付けた .dark で切り替える。付け外しは useColorScheme が行う */
 @custom-variant dark (&:where(.dark, .dark *));
 
+@utility spring-press {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 420ms cubic-bezier(.2, 2.2, .4, 1), box-shadow 180ms ease-out, background-color 100ms;
+
+    button:enabled:active:not([aria-disabled="true"]) > & {
+      transform: var(--press-transform, translateY(2px) scale(.96, .92));
+      transition-duration: 70ms;
+      transition-timing-function: ease-out;
+    }
+  }
+}
+
 :root {
   color-scheme: light;
 }
