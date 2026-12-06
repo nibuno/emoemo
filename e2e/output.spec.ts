@@ -137,6 +137,41 @@ test("読み込み直後から保存形式の背景が選択中のボタンに�
   expect(pill[1]).toBeCloseTo(button[1], 0);
 });
 
+test("空の PNG は読み上げで無効になり、Enter を押すと2秒間入力を案内する", async ({ page }) => {
+  const button = page.getByRole("button", { name: "PNGをダウンロード" });
+  const hint = page.getByRole("status").filter({ hasText: "テキストを入力してね" });
+  await expect(button).toMatchAriaSnapshot('- button "PNGをダウンロード" [disabled]');
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
+  let downloads = 0;
+  page.on("download", () => { downloads++; });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(hint).toBeVisible();
+  await expect(button).toHaveAccessibleDescription("テキストを入力してね");
+  await page.clock.fastForward(1999);
+  await expect(hint).toBeVisible();
+  await page.clock.fastForward(1);
+  await expect(hint).toHaveCount(0);
+  expect(downloads).toBe(0);
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("OK");
+  await expect(button).toBeEnabled();
+});
+
+test("GIF に空のコマがあれば、ボタンをクリックすると入力を案内する", async ({ page }) => {
+  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("textbox", { name: "1コマ目のテキスト" }).fill("ONE");
+  const button = page.getByRole("button", { name: "GIFをダウンロード" });
+  await expect(button).toBeDisabled();
+  // Playwright の有効状態チェックを省き、実際のポインタークリックを送る。
+  await button.click({ force: true });
+  await expect(button).toHaveAccessibleDescription("テキストを入力してね");
+  await page.getByRole("textbox", { name: "2コマ目のテキスト" }).fill("TWO");
+  await expect(button).toBeEnabled();
+  await expect(button).toHaveAccessibleDescription("");
+});
+
 test.describe("動きを減らす設定", () => {
   test.use({ reducedMotion: "reduce" });
 

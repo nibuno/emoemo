@@ -2,6 +2,7 @@
 
 /* OS の設定ではなく、html に付けた .dark で切り替える。付け外しは useColorScheme が行う */
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant unavailable (&:is(:disabled, [aria-disabled="true"]));
 
 @utility spring-press {
   @media (prefers-reduced-motion: no-preference) {
