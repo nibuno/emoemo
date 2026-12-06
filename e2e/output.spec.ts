@@ -102,6 +102,42 @@ test("2 コマを入力して GIF ファイルをダウンロードできる", a
   expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
 });
 
+test("読み込み直後から保存形式の背景が選択中のボタンに揃う", async ({ page }) => {
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const formats = page.getByRole("group", { name: "保存形式" });
+  const { pill, button } = await formats.evaluate((group) => {
+    const bounds = (selector: string) => {
+      const element = group.querySelector(selector);
+      if (!element) throw new Error(`保存形式に ${selector} がありません`);
+      const { left, right } = element.getBoundingClientRect();
+      return [left, right];
+    };
+    return { pill: bounds('[aria-hidden="true"]'), button: bounds('[aria-pressed="true"]') };
+  });
+  // 位置の再試行はしない。初回から揃っていることを確かめる。
+  expect(pill[0]).toBeCloseTo(button[0], 0);
+  expect(pill[1]).toBeCloseTo(button[1], 0);
+});
+
+test.describe("動きを減らす設定", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("保存形式を切り替えると、選択状態と入力欄が切り替わる", async ({ page }) => {
+    const formats = page.getByRole("group", { name: "保存形式" });
+    const png = formats.getByRole("button", { name: "PNG" });
+    const gif = formats.getByRole("button", { name: "GIF" });
+    await expect(png).toHaveAttribute("aria-pressed", "true");
+    await gif.click();
+    await expect(gif).toHaveAttribute("aria-pressed", "true");
+    await expect(png).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("textbox", { name: "2コマ目のテキスト" })).toBeVisible();
+    await png.click();
+    await expect(png).toHaveAttribute("aria-pressed", "true");
+    await expect(gif).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("textbox", { name: "テキスト", exact: true })).toBeVisible();
+  });
+});
+
 test("選択肢のまとまりはそれぞれ1つのグループとして読み上げられる", async ({ page }) => {
   for (const name of ["保存形式", "文字色", "背景", "フォント"]) {
     await expect(page.getByRole("group", { name, exact: true })).toHaveCount(1);
