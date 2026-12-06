@@ -9,7 +9,7 @@ function ColorSchemeToggle() {
 
   const iconRef = useRef<HTMLSpanElement>(null);
 
-  function switchScheme(button: HTMLButtonElement) {
+  function switchScheme() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       toggle();
       return;
@@ -29,20 +29,13 @@ function ColorSchemeToggle() {
       showNewScheme();
       return;
     }
-    const { left, top, width, height } = button.getBoundingClientRect();
-    const x = left + width / 2;
-    const y = top + height / 2;
-    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const rootStyle = document.documentElement.style;
-    rootStyle.setProperty("--scheme-origin", `${x}px ${y}px`);
-    rootStyle.setProperty("--scheme-radius", `${radius}px`);
     document.startViewTransition(showNewScheme);
   }
 
   return (
     <button
       type="button"
-      onClick={(event) => switchScheme(event.currentTarget)}
+      onClick={switchScheme}
       aria-pressed={isDark}
       aria-label="ダークモード"
       title={isDark ? "ライトモードにする" : "ダークモードにする"}

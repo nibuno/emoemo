@@ -8,8 +8,11 @@ async function recordViewTransitions(context: BrowserContext) {
       performance.mark("view-transition-start");
       const transition = start(...args);
       void transition.ready.then(() => {
-        const style = getComputedStyle(document.documentElement, "::view-transition-new(root)");
-        performance.mark("view-transition-clip", { detail: style.clipPath });
+        const timing = ["old", "new"].map((state) => {
+          const style = getComputedStyle(document.documentElement, `::view-transition-${state}(root)`);
+          return [style.animationDuration, style.animationTimingFunction];
+        });
+        performance.mark("view-transition-timing", { detail: timing });
       }, () => {});
       return transition;
     };
@@ -87,7 +90,7 @@ test("ほかのタブで選び直した配色に合わせる", async ({ context 
   expect(await transitionCount(app)).toBe(0);
 });
 
-test("OS の変更は即時反映し、手で押したときだけボタンの中心から配色が広がる", async ({ context, page }) => {
+test("OS の変更は即時反映し、手で押したときだけ新旧の画面を400msでクロスフェードする", async ({ context, page }) => {
   await recordViewTransitions(context);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
@@ -104,12 +107,10 @@ test("OS の変更は即時反映し、手で押したときだけボタンの�
   await page.waitForTimeout(120);
   await page.mouse.up();
   await expect(button).toHaveAttribute("aria-pressed", "false");
-  const clip = () => page.evaluate(() => {
-    const [entry] = performance.getEntriesByName("view-transition-clip") as PerformanceMark[];
-    return typeof entry?.detail === "string" ? entry.detail : "";
-  });
-  await expect.poll(clip).toContain(` at ${box.x + box.width / 2}px ${box.y + box.height / 2}px)`);
-  expect(await clip()).toMatch(/^circle\(/);
+  await expect.poll(() => page.evaluate(() => {
+    const [entry] = performance.getEntriesByName("view-transition-timing") as PerformanceMark[];
+    return entry?.detail as unknown;
+  })).toEqual([["0.4s", "ease-out"], ["0.4s", "ease-out"]]);
 });
 
 test("動きを減らす設定では手で配色を切り替えても演出が始まらない", async ({ context, page }) => {

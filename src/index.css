@@ -37,20 +37,8 @@ body {
   @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100;
 }
 
-/* 手で配色を切り替えたときだけ、古い画面の上に新しい画面を広げる。 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-new(root) {
-    animation: reveal-scheme 500ms cubic-bezier(.2, .8, .3, 1) both;
-  }
-}
-
-@keyframes reveal-scheme {
-  from { clip-path: circle(0 at var(--scheme-origin)); }
-  to { clip-path: circle(var(--scheme-radius) at var(--scheme-origin)); }
+  animation-duration: 400ms;
+  animation-timing-function: ease-out;
 }
