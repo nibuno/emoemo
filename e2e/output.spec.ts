@@ -39,6 +39,28 @@ function inkCoverage(preview: Locator) {
   });
 }
 
+async function pressEdge(page: Page, button: Locator, edge: "top" | "right", inset: number) {
+  await button.scrollIntoViewIfNeeded();
+  const box = await button.boundingBox();
+  if (!box) throw new Error("ボタンの位置を取得できません");
+  await button.hover();
+  await page.mouse.move(
+    box.x + (edge === "right" ? box.width - inset : box.width / 2),
+    box.y + (edge === "top" ? inset : box.height / 2),
+  );
+  await page.mouse.down();
+  // 押し込みの 70ms が終わったあと、同じ座標で離す。
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+}
+
+test("ダウンロードボタンの上端を押して離しても保存できる", async ({ page }) => {
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("EDGE");
+  const download = page.waitForEvent("download");
+  await pressEdge(page, page.getByRole("button", { name: "PNGをダウンロード" }), "top", 1);
+  expect((await download).suggestedFilename()).toBe("EDGE.png");
+});
+
 for (const preset of [undefined, COLOR_OPTIONS[1]]) {
   test(`テキストを入力すると完成プレビューに文字が描かれる（${preset?.label ?? "既定色"}）`, async ({ page }) => {
     if (preset) {
