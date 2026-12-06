@@ -504,7 +504,7 @@ function App() {
             backgroundColor={backgroundColor}
           />
 
-          <div className="mt-auto flex flex-col items-center gap-1">
+          <div className="relative mt-auto flex flex-col items-center gap-1">
             <DownloadButton
               key={mode}
               mode={mode}

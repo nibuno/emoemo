@@ -13,17 +13,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const BASE =
   "font-bold " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 dark:focus-visible:outline-gray-100 " +
-  "disabled:cursor-not-allowed";
+  "unavailable:cursor-not-allowed";
 
 /** primary と secondary は押すと 2px 沈んでつぶれ、離すとばねのように戻る。 */
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "bg-gray-900 text-white shadow-[0_2px_0_rgb(0_0_0/0.3)] group-hover:bg-gray-800 " +
     "spring-press group-enabled:group-active:shadow-none " +
-    "group-disabled:bg-gray-100 group-disabled:text-gray-400 group-disabled:shadow-none " +
+    "group-unavailable:bg-gray-100 group-unavailable:text-gray-400 group-unavailable:shadow-none " +
     // 背景が暗いと影が見えないので、縁と下の厚みを明るい色で出す
     "dark:shadow-[0_2px_0_rgb(255_255_255/0.15)] dark:ring-1 dark:ring-white/20 " +
-    "dark:group-disabled:bg-gray-800 dark:group-disabled:text-gray-500 dark:group-disabled:ring-0",
+    "dark:group-unavailable:bg-gray-800 dark:group-unavailable:text-gray-500 dark:group-unavailable:ring-0",
   secondary:
     "bg-white text-gray-900 shadow-[inset_0_0_0_1.5px_#d1d5db,0_2px_0_#e5e7eb] group-hover:bg-gray-50 " +
     "spring-press group-enabled:group-active:shadow-[inset_0_0_0_1.5px_#d1d5db] " +
