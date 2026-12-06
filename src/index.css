@@ -36,3 +36,9 @@ body {
   margin: 0;
   @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100;
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 400ms;
+  animation-timing-function: ease-out;
+}

@@ -48,10 +48,10 @@ export function useColorScheme() {
   }, [scheme]);
 
   const toggle = useCallback(() => {
-    const next = scheme === "dark" ? "light" : "dark";
+    const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
     saveColorScheme(next);
     setChosen(next);
-  }, [scheme]);
+  }, []);
 
   return { scheme, toggle };
 }
