@@ -1,6 +1,9 @@
 import { planLineCanvases } from "./textCanvasBox";
 import type { InkMetrics } from "./textCanvasBox";
 
+/** 絵文字の各辺に残す余白の割合。 */
+export const TEXT_PADDING = 0.02;
+
 interface TextRenderOptions {
   lines: string[];
   fontFamily: string;
@@ -155,9 +158,8 @@ export function renderTextToCanvas(
   // 3. トリミング済みの行をキャンバスにフィットさせて描画
   //    高さ優先：縦はフルに使い、横幅が溢れる場合のみ圧縮する
   //    padding は端のクリップ防止の安全マージンのみ確保
-  const padding = 0.02;
-  const maxWidth = canvasWidth * (1 - padding * 2);
-  const maxHeight = canvasHeight * (1 - padding * 2);
+  const maxWidth = canvasWidth * (1 - TEXT_PADDING * 2);
+  const maxHeight = canvasHeight * (1 - TEXT_PADDING * 2);
 
   const scaleY = maxHeight / totalHeight;
   const scaleX = Math.min(scaleY, maxWidth / totalWidth);

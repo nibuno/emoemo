@@ -8,6 +8,15 @@ export function useGifPlayback(frameCount: number, delay: number) {
   );
 
   useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsPlaying(false);
+    };
+    preference.addEventListener("change", onChange);
+    return () => preference.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
     if (!isPlaying || frameCount < 2) return;
     const timer = window.setInterval(() => {
       setCurrentIndex((index) => (index + 1) % frameCount);

@@ -1,4 +1,5 @@
 import { captureException } from "./errorReporter";
+import { loadRenderFont } from "./loadRenderFont";
 import { renderTextToCanvas } from "./textRenderer";
 import { renderAnimatedGif } from "./gifRenderer";
 import type { EmojiImageOptions } from "../types";
@@ -21,7 +22,7 @@ async function drawEmoji({
   backgroundColor = null,
   size,
 }: EmojiImageOptions): Promise<string> {
-  await document.fonts.load(`700 ${size}px ${fontFamily}`, text);
+  const displayFont = await loadRenderFont(fontFamily, size, text);
 
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -31,7 +32,7 @@ async function drawEmoji({
 
   renderTextToCanvas(ctx, {
     lines: text.split("\n"),
-    fontFamily,
+    fontFamily: displayFont,
     textColor,
     backgroundColor,
     canvasWidth: size,
@@ -59,11 +60,12 @@ export async function renderSavedEmoji(emoji: SavedEmoji, size: number): Promise
   if (emoji.kind === "image") {
     return renderEmojiDataUrl({ ...emoji.frame, size });
   }
-  const blob = await renderAnimatedGif({
-    frames: emoji.frames,
-    frameDelay: emoji.frameDelay,
-    backgroundColor: null,
-    size,
+  const animation = emoji.kind === "gif"
+    ? { frames: emoji.frames, frameDelay: emoji.frameDelay }
+    : { motion: emoji.kind, frame: emoji.frame };
+  const blob = await renderAnimatedGif({ ...animation, backgroundColor: null, size }).catch(error => {
+    captureException(error, "gif.render");
+    throw error;
   });
   try {
     return await blobToDataUrl(blob);

@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { BACKGROUND_COLORS, CANVAS_SIZE, FONTS } from "../constants";
 import type { ThemePreviewImages, ThemePreviewProps } from "../types/themePreview";
+import type { GifFrame } from "../types/gif";
+import type { MotionEffect } from "../utils/textMotions";
+import { usePreviewCanvas } from "../hooks/usePreviewCanvas";
 import { renderEmojiDataUrl } from "../utils/emojiImage";
 
 /** Slack の実際の配色。本文・補助文字・リアクションのピルで使う */
@@ -61,6 +64,20 @@ function EmptySlot({ size, color }: { size: number; color: string }) {
   );
 }
 
+/** GIF の生成を待つ間も、入力中の文字を同じ動きの先頭コマで見せる。 */
+function PendingMotion({ frame, motion, backgroundColor, size }: {
+  frame: GifFrame;
+  motion: MotionEffect;
+  backgroundColor: string | null;
+  size: number;
+}) {
+  const ref = usePreviewCanvas({
+    text: frame.text, textColor: frame.textColor, fontFamily: FONTS[frame.fontIndex].value,
+    motion, size, backgroundColor,
+  });
+  return <canvas ref={ref} role="img" aria-label={frame.text} style={{ width: size, height: size }} className="shrink-0" />;
+}
+
 function ReactionPill({
   theme,
   isMine,
@@ -87,14 +104,17 @@ function ReactionPill({
   );
 }
 
-function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewProps) {
+function ThemePreview({ frames, currentIndex, backgroundColor, motionSrc, motion }: ThemePreviewProps) {
   const [images, setImages] = useState<ThemePreviewImages | null>(null);
   const frame = frames[currentIndex];
-  const src = images?.frames === frames && images.backgroundColor === backgroundColor
+  const stillSrc = images?.frames === frames && images.backgroundColor === backgroundColor
     ? images.srcs[currentIndex]
     : null;
 
+  const src = motion ? motionSrc : stillSrc;
+
   useEffect(() => {
+    if (motion) return;
     let current = true;
     // コマ送りのたびに描かないよう、全コマを先に描いておく
     void Promise.all(frames.map((frame) => (
@@ -111,9 +131,13 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
       if (current) setImages({ frames, backgroundColor, srcs });
     });
     return () => { current = false; };
-  }, [frames, backgroundColor]);
+  }, [frames, backgroundColor, motion]);
 
-  const alt = frame?.text.trim() ? frame.text : "";
+  function emoji(size: number, borderColor: string) {
+    if (src) return <img src={src} alt={frame?.text ?? ""} width={size} height={size} className="shrink-0" />;
+    if (motion && frame?.text.trim()) return <PendingMotion frame={frame} motion={motion} backgroundColor={backgroundColor} size={size} />;
+    return <EmptySlot size={size} color={borderColor} />;
+  }
 
   return (
     <section aria-labelledby="theme-preview-title" className="flex flex-col gap-2">
@@ -146,18 +170,14 @@ function ThemePreview({ frames, currentIndex, backgroundColor }: ThemePreviewPro
               </div>
               <p className="m-0 flex flex-wrap items-center gap-1 text-[13px] leading-snug">
                 {SAMPLE_MESSAGE}
-                {src
-                  ? <img src={src} alt={alt} width={22} height={22} className="shrink-0" />
-                  : <EmptySlot size={22} color={theme.sub} />}
+                {emoji(22, theme.sub)}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5 pl-10">
             <ReactionPill theme={theme} isMine count={3}>
-              {src
-                ? <img src={src} alt={alt} width={18} height={18} className="shrink-0" />
-                : <EmptySlot size={18} color={theme.onFg} />}
+              {emoji(18, theme.onFg)}
             </ReactionPill>
             <ReactionPill theme={theme} isMine={false} count={5}>🎉</ReactionPill>
             <ReactionPill theme={theme} isMine={false} count={1}>👀</ReactionPill>

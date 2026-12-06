@@ -1,3 +1,4 @@
+import type { MotionEffect } from "../utils/textMotions";
 import type { BackgroundMode } from "./index";
 
 export interface EmojiDrop {
@@ -23,5 +24,5 @@ export interface SavedEmojiFrame {
 
 /** ダウンロードした絵文字の設定。画像はここから描き直す */
 export type SavedEmoji =
-  | { kind: "image"; frame: SavedEmojiFrame; background?: BackgroundMode }
+  | { kind: "image" | MotionEffect; frame: SavedEmojiFrame; background?: BackgroundMode }
   | { kind: "gif"; frames: SavedEmojiFrame[]; frameDelay: number; background?: BackgroundMode };

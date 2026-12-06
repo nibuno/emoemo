@@ -1,24 +1,25 @@
 import Segmented, { type SegmentedOption } from "./Segmented";
 
-export type OutputMode = "image" | "gif";
+export type CreationMode = "text" | "sequence" | "motion";
 
 interface ModeSwitcherProps {
-  mode: OutputMode;
-  onChange: (mode: OutputMode) => void;
+  mode: CreationMode;
+  onChange: (mode: CreationMode) => void;
 }
 
-const MODE_OPTIONS: readonly SegmentedOption<OutputMode>[] = [
-  { value: "image", label: "PNG" },
-  { value: "gif", label: "GIF" },
+const MODE_OPTIONS: readonly SegmentedOption<CreationMode>[] = [
+  { value: "text", label: "ひとこと" },
+  { value: "sequence", label: "コマ送り" },
+  { value: "motion", label: "動く文字" },
 ];
 
 function ModeSwitcher({ mode, onChange }: ModeSwitcherProps) {
   return (
-    <div>
+    <div className="max-[359px]:[&_button]:px-3">
       <span className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
-        形式
+        つくり方
       </span>
-      <Segmented options={MODE_OPTIONS} value={mode} onChange={onChange} label="保存形式" />
+      <Segmented options={MODE_OPTIONS} value={mode} onChange={onChange} label="つくり方" />
     </div>
   );
 }
