@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
@@ -88,4 +89,24 @@ test("フォントを取得できなくても入力内容を表示する", async
   const preview = page.getByLabel("完成プレビュー", { exact: true });
   await expect.poll(() => hasInputText(preview)).toBe(true);
   expect(await hasSquareGlyph(preview)).toBe(false);
+});
+
+test("フォント配信が失敗しても、動く文字をSlackでプレビューして同じGIFを保存できる", async ({ page }) => {
+  const font = await openWithDelayedKanji(page);
+  await page.getByRole("button", { name: "動く文字", exact: true }).click();
+  const slack = page.getByRole("region", { name: "プレビュー", exact: true });
+  const input = page.getByRole("textbox", { name: "テキスト", exact: true });
+  await input.fill("再入力\n絵");
+  await expect(slack.getByRole("img", { name: "再入力\n絵", exact: true })).toHaveCount(4);
+  await expect.poll(() => hasInputText(slack.locator("canvas").first())).toBe(true);
+  await font.fail();
+  const image = page.getByRole("region", { name: "プレビュー", exact: true }).locator("img[width='22']").first();
+  await expect(image).toHaveAttribute("src", /^blob:/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "GIFをダウンロード" }).click();
+  const bytes = await readFile(await (await download).path());
+  const slackBytes = await image.evaluate(async (img: HTMLImageElement) =>
+    Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer())));
+  expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
+  expect(bytes.equals(Buffer.from(slackBytes))).toBe(true);
 });

@@ -3,6 +3,7 @@ import "./App.css";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
 import Section from "./components/Section";
+import MotionPicker from "./components/MotionPicker";
 import TextInput from "./components/TextInput";
 import ColorPanel from "./components/ColorPanel";
 import PreviewGrid from "./components/PreviewGrid";
@@ -10,10 +11,11 @@ import ThemePreview from "./components/ThemePreview";
 import GifFrames from "./components/GifFrames";
 import MainPreview from "./components/MainPreview";
 import GifControls, { type TempoOption } from "./components/GifControls";
-import ModeSwitcher, { type OutputMode } from "./components/ModeSwitcher";
+import ModeSwitcher, { type CreationMode } from "./components/ModeSwitcher";
 import DownloadButton from "./components/DownloadButton";
 import EmojiRain from "./components/EmojiRain";
 import { trackEvent } from "./utils/analytics";
+import { loadRenderFont } from "./utils/loadRenderFont";
 import { renderTextToCanvas } from "./utils/textRenderer";
 import { captureException } from "./utils/errorReporter";
 import { renderAnimatedGif } from "./utils/gifRenderer";
@@ -21,6 +23,8 @@ import { renderSavedEmoji } from "./utils/emojiImage";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
+import { useMotionPreview } from "./hooks/useMotionPreview";
+import { MOTION_PRESETS, isMotionEffect, type MotionEffect } from "./utils/textMotions";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
 import { useImageColumnHeight } from "./hooks/useImageColumnHeight";
@@ -93,7 +97,7 @@ function toSavedFrame(frame: GifFrame): SavedEmojiFrame {
 
 /** いま作っている絵文字。テキストが空なら null */
 function toSavedEmoji(
-  mode: OutputMode,
+  mode: "image" | MotionEffect | "gif",
   frames: GifFrame[],
   selectedFrame: GifFrame,
   frameDelay: number,
@@ -105,7 +109,7 @@ function toSavedEmoji(
   }
   const frame = mode === "gif" ? filledFrames[0] : selectedFrame;
   if (!frame?.text.trim()) return null;
-  return { kind: "image", frame: toSavedFrame(frame), background };
+  return { kind: isMotionEffect(mode) ? mode : "image", frame: toSavedFrame(frame), background };
 }
 
 function createSampleEmojis(): SavedEmoji[] {
@@ -156,8 +160,10 @@ function downloadBlob(blob: Blob, fileName: string): void {
 }
 
 function App() {
-  const [mode, setMode] = useState<OutputMode>("image");
-  const { columnRef, imageColumnHeight, imageLayout } = useImageColumnHeight(mode === "image");
+  const [creationMode, setCreationMode] = useState<CreationMode>("text");
+  const [motion, setMotion] = useState<MotionEffect>("bounce");
+  const mode = creationMode === "sequence" ? "gif" : creationMode === "motion" ? motion : "image";
+  const { columnRef, imageColumnHeight, imageLayout } = useImageColumnHeight(creationMode === "text");
   const [background, setBackground] = useState(() => loadBackground());
   const backgroundColor = BACKGROUND_COLORS[background];
   const [frames, setFrames] = useState<GifFrame[]>([{ ...DEFAULT_GIF_FRAME }]);
@@ -168,17 +174,15 @@ function App() {
   const selectedFrame = frames[selectedFrameIndex] ?? frames[0] ?? DEFAULT_GIF_FRAME;
   const { text, textColor, fontIndex: selectedFontIndex } = selectedFrame;
   const gifPlayback = useGifPlayback(mode === "gif" ? frames.length : 1, TEMPO_OPTIONS[tempoIndex].delay);
-  const previewFrame = useMemo(() => {
-    const frame = mode === "gif" ? frames[gifPlayback.currentIndex] ?? selectedFrame : selectedFrame;
-    return {
-      text: frame.text,
-      fontFamily: FONTS[frame.fontIndex].value,
-      textColor: frame.textColor,
-    };
-  }, [frames, gifPlayback.currentIndex, mode, selectedFrame]);
+  const shownFrame = mode === "gif" ? frames[gifPlayback.currentIndex] ?? selectedFrame : selectedFrame;
+  const previewFrame = useMemo(() => toSavedFrame(shownFrame), [shownFrame]);
+  const example = isMotionEffect(mode) && !text.trim() ? MOTION_PRESETS[mode].example : null;
+  const displayFrame = useMemo(() => example ? { ...previewFrame, text: example } : previewFrame, [previewFrame, example]);
+  const motionPreview = useMotionPreview(isMotionEffect(mode) ? mode : null, displayFrame, backgroundColor);
+  const motionSrc = gifPlayback.isPlaying ? motionPreview?.url : motionPreview?.poster;
   const themePreviewFrames = useMemo(
-    () => (mode === "gif" ? frames : [selectedFrame]),
-    [frames, mode, selectedFrame],
+    () => (mode === "gif" ? frames : [example ? { ...selectedFrame, text: example } : selectedFrame]),
+    [frames, mode, selectedFrame, example],
   );
   const {
     suggest,
@@ -285,10 +289,10 @@ function App() {
     )));
   }, [selectedFrameIndex, text, suggest]);
 
-  const handleModeChange = useCallback((nextMode: OutputMode) => {
-    setMode(nextMode);
+  const handleModeChange = useCallback((nextMode: CreationMode) => {
+    setCreationMode(nextMode);
     setSelectedFrameIndex(0);
-    if (nextMode === "gif") {
+    if (nextMode === "sequence") {
       setFrames((current) => current.length >= 2
         ? current
         : [...current, { ...current[0], text: "" }]
@@ -343,9 +347,9 @@ function App() {
     }
   }, [frames, selectedFrameIndex]);
 
-  const canDownload = mode === "image"
-    ? Boolean(text.trim())
-    : frames.length >= 2 && frames.every((frame) => Boolean(frame.text.trim()));
+  const canDownload = mode === "gif"
+    ? frames.length >= 2 && frames.every((frame) => Boolean(frame.text.trim()))
+    : Boolean(text.trim());
 
   const handleDownload = useCallback(async () => {
     if (!canDownload || isDownloading) return false;
@@ -353,6 +357,17 @@ function App() {
     setDownloadError(null);
 
     try {
+      if (isMotionEffect(mode)) {
+        const frame = toSavedFrame(selectedFrame);
+        const blob = motionPreview?.blob ?? await renderAnimatedGif({
+          motion: mode, frame, backgroundColor, size: CANVAS_SIZE,
+        });
+        downloadBlob(blob, safeFileName(text, "gif"));
+        // download_gif の受信側は手動コマ送りのコマ数・テンポだけを受け付ける。
+        addEmojiToHistory({ kind: mode, frame, background });
+        return true;
+      }
+
       if (mode === "gif") {
         const blob = await renderAnimatedGif({
           frames: frames.map((frame) => ({
@@ -379,7 +394,7 @@ function App() {
         return true;
       }
 
-      await document.fonts.load(`700 ${CANVAS_SIZE}px ${FONTS[selectedFontIndex].value}`, text);
+      const displayFont = await loadRenderFont(FONTS[selectedFontIndex].value, CANVAS_SIZE, text);
 
       const canvas = document.createElement("canvas");
       canvas.width = CANVAS_SIZE;
@@ -389,7 +404,7 @@ function App() {
 
       renderTextToCanvas(ctx, {
         lines: text.split("\n"),
-        fontFamily: FONTS[selectedFontIndex].value,
+        fontFamily: displayFont,
         textColor,
         backgroundColor,
         canvasWidth: CANVAS_SIZE,
@@ -406,14 +421,14 @@ function App() {
       addEmojiToHistory({ kind: "image", frame: toSavedFrame(selectedFrame), background });
       return true;
     } catch (err) {
-      captureException(err, mode === "gif" ? "download.gif" : "download.png");
+      captureException(err, mode === "image" ? "download.png" : "download.gif");
       setDownloadError("ダウンロードできませんでした。もう一度試してね");
       console.error(err);
       return false;
     } finally {
       setIsDownloading(false);
     }
-  }, [background, backgroundColor, canDownload, frames, isDownloading, mode, selectedFontIndex, selectedFrame, tempoIndex, text, textColor]);
+  }, [background, backgroundColor, motionPreview, canDownload, frames, isDownloading, mode, selectedFontIndex, selectedFrame, tempoIndex, text, textColor]);
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
@@ -429,7 +444,7 @@ function App() {
 
         <div className="flex flex-col gap-12">
         <Section label="つくる">
-          <ModeSwitcher mode={mode} onChange={handleModeChange} />
+          <ModeSwitcher mode={creationMode} onChange={handleModeChange} />
 
           {mode === "gif" && (
             // 初回の高さ計測中もコマの入力欄は残し、フォーカスと選択範囲を保つ。
@@ -461,8 +476,19 @@ function App() {
             surpriseLoading={autoStyleStatus === "loading"}
             surpriseError={autoStyleError}
             surpriseReason={autoStyleReason}
-            showTextInput={imageLayout}
-          />
+            showTextInput={imageLayout || creationMode === "motion"}
+          >
+            {creationMode === "motion" && !imageLayout && (
+              <MotionPicker
+                frame={previewFrame}
+                backgroundColor={backgroundColor}
+                motion={motion}
+                onChange={setMotion}
+                playing={gifPlayback.isPlaying}
+                onTogglePlaying={gifPlayback.togglePlaying}
+              />
+            )}
+          </TextInput>
         </Section>
 
         <Section label="ととのえる">
@@ -496,9 +522,16 @@ function App() {
             : { "--image-column-height": `${imageColumnHeight}px` } as React.CSSProperties}
         >
         <Section label="できあがり">
-          <MainPreview frame={previewFrame} backgroundColor={backgroundColor} />
-
+          <MainPreview
+            frame={displayFrame}
+            backgroundColor={backgroundColor}
+            motion={isMotionEffect(mode) ? mode : undefined}
+            playing={isMotionEffect(mode) && gifPlayback.isPlaying}
+            label={example ? `動きの見本「${example}」` : undefined}
+          />
           <ThemePreview
+            motionSrc={motionSrc}
+            motion={isMotionEffect(mode) ? mode : undefined}
             frames={themePreviewFrames}
             currentIndex={mode === "gif" ? gifPlayback.currentIndex : 0}
             backgroundColor={backgroundColor}
@@ -507,7 +540,7 @@ function App() {
           <div className="relative mt-auto flex flex-col items-center gap-1">
             <DownloadButton
               key={mode}
-              mode={mode}
+              mode={mode === "image" ? "image" : "gif"}
               textColor={textColor}
               canDownload={canDownload}
               isDownloading={isDownloading}

@@ -1,7 +1,8 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import Button from "./Button";
 
 interface TextInputProps {
+  children?: ReactNode;
   text: string;
   onTextChange: (text: string) => void;
   onSurprise: () => void;
@@ -15,6 +16,7 @@ interface TextInputProps {
 function TextInput({
   text,
   onTextChange,
+  children,
   onSurprise,
   surpriseLoading,
   surpriseError,
@@ -42,6 +44,7 @@ function TextInput({
               focus:ring-2 focus:ring-gray-400 dark:focus:ring-gray-500 focus:border-transparent
               resize-none"
           />
+          {children}
         </>
       )}
 

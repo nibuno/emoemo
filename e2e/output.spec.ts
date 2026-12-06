@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("./");
 });
 
-function inkCoverage(preview: Locator) {
+function inkMetrics(preview: Locator) {
   return preview.evaluate((canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("プレビューのピクセルを取得できません");
@@ -26,6 +26,7 @@ function inkCoverage(preview: Locator) {
     // 完成プレビューの左上は文字の外側。透明背景も扱えるよう、αも比較する。
     const [red, green, blue, alpha] = data;
     let inkPixels = 0;
+    let left = canvas.width, top = canvas.height, right = -1, bottom = -1;
     for (let i = 0; i < data.length; i += 4) {
       const difference = Math.max(
         Math.abs(data[i] - red), Math.abs(data[i + 1] - green),
@@ -33,10 +34,24 @@ function inkCoverage(preview: Locator) {
       );
       if (difference > 16) {
         inkPixels++;
+        const x = (i / 4) % canvas.width;
+        const y = Math.floor(i / 4 / canvas.width);
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
       }
     }
-    return inkPixels / (canvas.width * canvas.height);
+    return {
+      coverage: inkPixels / (canvas.width * canvas.height),
+      width: Math.max(0, right - left + 1),
+      height: Math.max(0, bottom - top + 1),
+    };
   });
+}
+
+async function inkCoverage(preview: Locator) {
+  return (await inkMetrics(preview)).coverage;
 }
 
 async function pressEdge(page: Page, button: Locator, edge: "top" | "right", inset: number) {
@@ -113,20 +128,20 @@ test("PNG ファイルをダウンロードできる", async ({ page }) => {
 });
 
 test("2 コマを入力して GIF ファイルをダウンロードできる", async ({ page }) => {
-  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("button", { name: "コマ送り", exact: true }).click();
   await page.getByRole("textbox", { name: "1コマ目のテキスト" }).fill("ONE");
   await page.getByRole("textbox", { name: "2コマ目のテキスト" }).fill("TWO");
   const bytes = await downloadImage(page, "GIFをダウンロード", "ONE.gif");
   expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
 });
 
-test("読み込み直後から保存形式の背景が選択中のボタンに揃う", async ({ page }) => {
+test("読み込み直後からつくり方の背景が選択中のボタンに揃う", async ({ page }) => {
   await page.reload({ waitUntil: "domcontentloaded" });
-  const formats = page.getByRole("group", { name: "保存形式" });
+  const formats = page.getByRole("group", { name: "つくり方" });
   const { pill, button } = await formats.evaluate((group) => {
     const bounds = (selector: string) => {
       const element = group.querySelector(selector);
-      if (!element) throw new Error(`保存形式に ${selector} がありません`);
+      if (!element) throw new Error(`つくり方に ${selector} がありません`);
       const { left, right } = element.getBoundingClientRect();
       return [left, right];
     };
@@ -160,7 +175,7 @@ test("空の PNG は読み上げで無効になり、Enter を押すと2秒間�
 });
 
 test("GIF に空のコマがあれば、ボタンをクリックすると入力を案内する", async ({ page }) => {
-  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("button", { name: "コマ送り", exact: true }).click();
   await page.getByRole("textbox", { name: "1コマ目のテキスト" }).fill("ONE");
   const button = page.getByRole("button", { name: "GIFをダウンロード" });
   await expect(button).toBeDisabled();
@@ -175,10 +190,10 @@ test("GIF に空のコマがあれば、ボタンをクリックすると入力�
 test.describe("動きを減らす設定", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("保存形式を切り替えると、選択状態と入力欄が切り替わる", async ({ page }) => {
-    const formats = page.getByRole("group", { name: "保存形式" });
-    const png = formats.getByRole("button", { name: "PNG" });
-    const gif = formats.getByRole("button", { name: "GIF" });
+  test("つくり方を切り替えると、選択状態と入力欄が切り替わる", async ({ page }) => {
+    const formats = page.getByRole("group", { name: "つくり方" });
+    const png = formats.getByRole("button", { name: "ひとこと" });
+    const gif = formats.getByRole("button", { name: "コマ送り" });
     await expect(png).toHaveAttribute("aria-pressed", "true");
     await gif.click();
     await expect(gif).toHaveAttribute("aria-pressed", "true");
@@ -192,15 +207,15 @@ test.describe("動きを減らす設定", () => {
 });
 
 test("選択肢のまとまりはそれぞれ1つのグループとして読み上げられる", async ({ page }) => {
-  for (const name of ["保存形式", "文字色", "背景", "フォント"]) {
+  for (const name of ["つくり方", "文字色", "背景", "フォント"]) {
     await expect(page.getByRole("group", { name, exact: true })).toHaveCount(1);
   }
-  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("button", { name: "コマ送り", exact: true }).click();
   await expect(page.getByRole("group", { name: "GIFのテンポ", exact: true })).toHaveCount(1);
 });
 
 async function fillFrames(page: Page, texts: string[]) {
-  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("button", { name: "コマ送り", exact: true }).click();
   for (let index = 2; index < texts.length; index++) {
     await page.getByRole("button", { name: "＋ 追加" }).click();
   }
@@ -240,8 +255,8 @@ function downloadButtonBottom(page: Page) {
 }
 
 function switchBackToImage(page: Page) {
-  return page.getByRole("group", { name: "保存形式" })
-    .getByRole("button", { pressed: false }).click();
+  return page.getByRole("group", { name: "つくり方" })
+    .getByRole("button", { name: "ひとこと", exact: true }).click();
 }
 
 test("PC 幅で画像と GIF を往復してもダウンロードボタンの下端が揃う", async ({ page }) => {
@@ -249,7 +264,7 @@ test("PC 幅で画像と GIF を往復してもダウンロードボタンの下
   const fontBottom = await page.getByRole("group", { name: "フォント" })
     .evaluate((group) => group.getBoundingClientRect().bottom);
   await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(fontBottom, 0);
-  await page.getByRole("button", { name: "GIF", exact: true }).click();
+  await page.getByRole("button", { name: "コマ送り", exact: true }).click();
   await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(fontBottom, 0);
   await switchBackToImage(page);
   await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(fontBottom, 0);
@@ -259,7 +274,7 @@ test.describe("スマートフォン幅から開始", () => {
   test.use({ viewport: { width: 390, height: 900 } });
 
   test("GIF のまま PC 幅に広げてから画像に戻してもボタンが動かない", async ({ page }) => {
-    await page.getByRole("button", { name: "GIF", exact: true }).click();
+    await page.getByRole("button", { name: "コマ送り", exact: true }).click();
     const frame = page.getByRole("textbox", { name: "1コマ目のテキスト" });
     await frame.fill("OK");
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -268,4 +283,174 @@ test.describe("スマートフォン幅から開始", () => {
     await switchBackToImage(page);
     await expect.poll(() => downloadButtonBottom(page)).toBeCloseTo(gifBottom, 0);
   });
+});
+
+for (const effect of ["ぴょんぴょん", "ふるふる", "ぺこり", "ちらっ", "どん！", "くるん", "すーっ", "すやすや"]) {
+  test(`${effect}がSlackの両テーマで動き、同じGIFを保存できる`, async ({ page }) => {
+    // 長く静止する動きもあるので、短いコマを見逃さない間隔で比較する。
+    const sampling = { intervals: [35] };
+    const motion = page.getByRole("group", { name: "動きの種類", exact: true });
+    await expect(motion).toHaveCount(0);
+    const input = page.getByRole("textbox", { name: "テキスト", exact: true });
+    await input.fill("やった");
+    await expect(motion).toHaveCount(0);
+    await page.getByRole("button", { name: "動く文字", exact: true }).click();
+    await expect(motion.getByRole("button", { name: "ぴょんぴょん" })).toHaveAttribute("aria-pressed", "true");
+    const choice = motion.getByRole("button", { name: effect, exact: true });
+    const thumbnail = choice.locator("canvas");
+    await expect.poll(() => inkCoverage(thumbnail), sampling).toBeGreaterThan(0);
+    const thumbnailStill = await thumbnail.screenshot();
+    await expect.poll(async () => thumbnailStill.equals(await thumbnail.screenshot()), sampling).toBe(false);
+    await expect(choice).toHaveAttribute("aria-pressed", String(effect === "ぴょんぴょん"));
+    await choice.click();
+    await expect(input).toHaveValue("やった");
+    const preview = page.getByRole("img", { name: "完成プレビュー", exact: true });
+    const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const firstPose = await pixels();
+    await expect.poll(async () => (await pixels()) !== firstPose, sampling).toBe(true);
+    const slack = page.getByRole("region", { name: "プレビュー", exact: true }).getByAltText("やった");
+    await expect(slack).toHaveCount(4);
+    await expect(slack.first()).toHaveAttribute("src", /^blob:/);
+    const url = await slack.first().evaluate((img: HTMLImageElement) => img.src);
+    for (const img of await slack.all()) await expect(img).toHaveAttribute("src", url);
+
+    const reaction = slack.nth(1);
+    const still = await reaction.screenshot();
+    await expect.poll(async () => still.equals(await reaction.screenshot()), sampling).toBe(false);
+
+    const bytes = await downloadImage(page, "GIFをダウンロード", "やった.gif");
+    expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
+    expect([bytes.readUInt16LE(6), bytes.readUInt16LE(8)]).toEqual([128, 128]);
+    const previewBytes = await slack.first().evaluate(async (img: HTMLImageElement) =>
+      Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer())));
+    expect(bytes.equals(Buffer.from(previewBytes))).toBe(true);
+
+    await page.getByRole("button", { name: "プレビューを止める" }).click();
+    await expect(slack.first()).toHaveAttribute("src", /^data:image\/png/);
+    const poster = await slack.first().evaluate((img: HTMLImageElement) => img.src);
+    for (const img of await slack.all()) await expect(img).toHaveAttribute("src", poster);
+    const paused = await pixels();
+    await page.waitForTimeout(950); // 最長の先頭コマ（850ms）を越えても進まない。
+    expect((await pixels()) === paused).toBe(true);
+    await page.getByRole("button", { name: "ひとこと", exact: true }).click();
+    await expect(input).toHaveValue("やった");
+    await expect(page.getByRole("button", { name: "PNGをダウンロード" })).toBeEnabled();
+  });
+}
+
+test("透明な「すーっ」は、移動中も枠内に収まり、最後は背景に残像を残さない", async ({ page }) => {
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("いや\nいや");
+  await page.getByRole("button", { name: "透明", exact: true }).click();
+  await page.getByRole("button", { name: "動く文字", exact: true }).click();
+  await page.getByRole("button", { name: "すーっ", exact: true }).click();
+  const img = page.getByRole("region", { name: "プレビュー", exact: true }).locator("img[width='22']").first();
+  await expect(img).toHaveAttribute("src", /^blob:/);
+  const { frames, firstFrame } = await img.evaluate(async (element: HTMLImageElement) => {
+    const data = await (await fetch(element.src)).arrayBuffer();
+    const decoder = new ImageDecoder({ type: "image/gif", data });
+    await decoder.tracks.ready;
+    const count = decoder.tracks.selectedTrack!.frameCount;
+    const ctx = new OffscreenCanvas(128, 128).getContext("2d")!;
+    const frames = [];
+    let firstFrame: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const { image } = await decoder.decode({ frameIndex: i });
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.drawImage(image, 0, 0);
+      image.close();
+      const pixels = ctx.getImageData(0, 0, 128, 128).data;
+      if (i === 0) firstFrame = Array.from(pixels);
+      let ink = 0;
+      let touchesEdge = false;
+      for (let y = 0; y < 128; y++) {
+        for (let x = 0; x < 128; x++) {
+          if (!pixels[(y * 128 + x) * 4 + 3]) continue;
+          ink++;
+          if (x === 0 || y === 0 || x === 127 || y === 127) touchesEdge = true;
+        }
+      }
+      frames.push({ ink, touchesEdge });
+    }
+    decoder.close();
+    return { frames, firstFrame };
+  });
+  expect(frames.length).toBeGreaterThan(2);
+  expect(frames.every(frame => !frame.touchesEdge)).toBe(true);
+  expect(frames.slice(0, -1).every(frame => frame.ink > 0)).toBe(true);
+  expect(frames.at(-1)?.ink).toBe(0);
+
+  // OS の設定を開いたまま切り替えると、Slack 欄は保存 GIF の先頭コマで止まる。
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.getByRole("button", { name: "プレビューを再生" })).toBeVisible();
+  await expect(img).toHaveAttribute("src", /^data:image\/png/);
+  const poster = await img.evaluate(async (element: HTMLImageElement) => {
+    await element.decode();
+    const ctx = new OffscreenCanvas(128, 128).getContext("2d")!;
+    ctx.drawImage(element, 0, 0);
+    return Array.from(ctx.getImageData(0, 0, 128, 128).data);
+  });
+  expect(Buffer.from(poster).equals(Buffer.from(firstFrame))).toBe(true);
+});
+
+test.describe("高解像度の完成プレビュー", () => {
+  test.use({ deviceScaleFactor: 2, reducedMotion: "reduce" });
+
+  test("中央のふるふるはひとことと同じ寸法で、ぴょんぴょんは縦横比を保つ", async ({ page }) => {
+    await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("いや\nいや");
+    const preview = page.getByLabel("完成プレビュー", { exact: true });
+    const before = await inkMetrics(preview);
+    expect(before.coverage).toBeGreaterThan(0.01);
+    await page.getByRole("button", { name: "動く文字", exact: true }).click();
+    await page.getByRole("button", { name: "ふるふる", exact: true }).click();
+    await expect(preview).toHaveCSS("width", "192px");
+    await expect(preview).toHaveJSProperty("width", 384);
+    await expect(preview).toHaveJSProperty("height", 384);
+    const shake = await inkMetrics(preview);
+    expect([shake.width, shake.height]).toEqual([before.width, before.height]);
+    const bounce = page.getByRole("button", { name: "ぴょんぴょん", exact: true });
+    await expect(bounce.locator("canvas")).toHaveJSProperty("width", 72);
+    await bounce.click();
+    // 跳ぶ余白を縦横に同じ割合で取り、文字の形を保つ。
+    const jump = await inkMetrics(preview);
+    // ピクセルへの丸めと、拡縮で輪郭に付くアンチエイリアスを許容する。
+    expect(Math.abs(jump.width - before.width * 0.9)).toBeLessThanOrEqual(2);
+    expect(Math.abs(jump.height - before.height * 0.9)).toBeLessThanOrEqual(2);
+  });
+});
+
+test("3つのつくり方を切り替えても、入力したコマと選んだ動きを保持する", async ({ page }) => {
+  const modes = page.getByRole("group", { name: "つくり方", exact: true });
+  await fillFrames(page, ["お", "祝い"]);
+  await modes.getByRole("button", { name: "動く文字", exact: true }).click();
+  const choice = page.getByRole("button", { name: "くるん", exact: true });
+  await choice.click();
+  await modes.getByRole("button", { name: "ひとこと" }).click();
+  await expect(page.getByRole("textbox", { name: "テキスト", exact: true })).toHaveValue("お");
+  await expect(choice).toHaveCount(0);
+  await modes.getByRole("button", { name: "コマ送り" }).click();
+  expect(await frameTexts(page)).toEqual(["お", "祝い"]);
+  await modes.getByRole("button", { name: "動く文字", exact: true }).click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+});
+
+test("動く文字を開けば入力前に8種類の見本を比べられ、入力と削除で表示が切り替わる", async ({ page }) => {
+  await page.getByRole("button", { name: "動く文字", exact: true }).click();
+  const input = page.getByRole("textbox", { name: "テキスト", exact: true });
+  const samples = page.getByRole("group", { name: "動きの見本", exact: true });
+  await expect(samples.locator("canvas")).toHaveCount(8);
+  await samples.getByRole("button", { name: "ぺこり" }).click();
+  await expect(page.getByRole("img", { name: "動きの見本「感謝」" })).toBeVisible();
+  const slack = page.getByRole("region", { name: "プレビュー", exact: true });
+  await expect(slack.getByAltText("感謝")).toHaveCount(4);
+  await expect(input).toHaveValue("");
+  const download = page.getByRole("button", { name: "GIFをダウンロード" });
+  await expect(download).toBeDisabled();
+
+  await input.fill("ありがとう");
+  await expect(slack.getByAltText("ありがとう")).toHaveCount(4);
+  await expect(download).toBeEnabled();
+  await input.fill(" ");
+  await expect(samples.getByRole("button", { name: "ぺこり" })).toHaveAttribute("aria-pressed", "true");
+  await expect(slack.getByAltText("感謝")).toHaveCount(4);
+  await expect(download).toBeDisabled();
 });

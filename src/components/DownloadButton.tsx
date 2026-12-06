@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { playCheckFeedback } from "../utils/checkFeedback";
 import Button from "./Button";
-import type { OutputMode } from "./ModeSwitcher";
 
 interface DownloadButtonProps {
-  mode: OutputMode;
+  mode: "image" | "gif";
   textColor: string;
   canDownload: boolean;
   isDownloading: boolean;
