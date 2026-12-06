@@ -22,7 +22,7 @@ export function useAutoStyle() {
     setReason(null);
   }, []);
 
-  const suggest = useCallback(async (text: string): Promise<AutoStyleResult | null> => {
+  const suggest = useCallback(async (text: string, includeMotion: boolean): Promise<AutoStyleResult | null> => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -32,12 +32,13 @@ export function useAutoStyle() {
     setReason(null);
 
     try {
-      const result = await fetchAutoStyle(text, controller.signal);
+      const result = await fetchAutoStyle(text, { includeMotion, signal: controller.signal });
+      if (controller.signal.aborted) return null;
       setStatus("idle");
       setReason(result.reason ?? null);
       return result;
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
+      if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
         return null;
       }
       setStatus("error");

@@ -275,8 +275,9 @@ function App() {
 
   const handleSurprise = useCallback(async () => {
     if (!text.trim()) return;
-    const result = await suggest(text);
+    const result = await suggest(text, creationMode === "motion");
     if (!result) return;
+    if (result.motion) setMotion(result.motion);
     trackEvent("auto_style_used", { font_index: result.fontIndex, color_index: result.colorIndex });
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex
@@ -287,9 +288,10 @@ function App() {
           }
         : frame
     )));
-  }, [selectedFrameIndex, text, suggest]);
+  }, [creationMode, selectedFrameIndex, text, suggest]);
 
   const handleModeChange = useCallback((nextMode: CreationMode) => {
+    resetAutoStyle();
     setCreationMode(nextMode);
     setSelectedFrameIndex(0);
     if (nextMode === "sequence") {
@@ -298,7 +300,7 @@ function App() {
         : [...current, { ...current[0], text: "" }]
       );
     }
-  }, []);
+  }, [resetAutoStyle]);
 
   const handleFrameTextChange = useCallback((index: number, nextText: string) => {
     setFrames((current) => current.map((frame, frameIndex) => (
@@ -483,7 +485,10 @@ function App() {
                 frame={previewFrame}
                 backgroundColor={backgroundColor}
                 motion={motion}
-                onChange={setMotion}
+                onChange={(nextMotion) => {
+                  resetAutoStyle();
+                  setMotion(nextMotion);
+                }}
                 playing={gifPlayback.isPlaying}
                 onTogglePlaying={gifPlayback.togglePlaying}
               />

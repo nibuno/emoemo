@@ -1,10 +1,17 @@
 import { captureException } from "./errorReporter";
 import { COLOR_OPTIONS, FONTS } from "../constants";
+import { isMotionEffect, type MotionEffect } from "./textMotions";
+
+interface SuggestOptions {
+  signal?: AbortSignal;
+  includeMotion?: boolean;
+}
 
 export type AutoStyleResult = {
   colorIndex: number;
   fontIndex: number;
   reason?: string;
+  motion?: MotionEffect;
 };
 
 const TIMEOUT_MS = 10_000;
@@ -15,13 +22,13 @@ function isIntInRange(value: unknown, min: number, max: number): value is number
 
 class ExpectedAutoStyleError extends Error {}
 
-export async function fetchAutoStyle(text: string, signal?: AbortSignal): Promise<AutoStyleResult> {
+export async function fetchAutoStyle(text: string, options: SuggestOptions = {}): Promise<AutoStyleResult> {
   try {
-    return await requestAutoStyle(text, signal);
+    return await requestAutoStyle(text, options);
   } catch (error) {
     const cancelled = error instanceof Error
       && (error.name === "TimeoutError" || error.name === "AbortError");
-    if (!cancelled && !(error instanceof ExpectedAutoStyleError) && !signal?.aborted) {
+    if (!cancelled && !(error instanceof ExpectedAutoStyleError) && !options.signal?.aborted) {
       captureException(error, "autoStyle");
     }
     throw error;
@@ -30,7 +37,7 @@ export async function fetchAutoStyle(text: string, signal?: AbortSignal): Promis
 
 async function requestAutoStyle(
   text: string,
-  signal?: AbortSignal,
+  { signal, includeMotion }: SuggestOptions,
 ): Promise<AutoStyleResult> {
   const endpoint = import.meta.env.VITE_AUTO_STYLE_ENDPOINT;
   if (!endpoint) {
@@ -44,7 +51,7 @@ async function requestAutoStyle(
   const res = await fetch(`${endpoint.replace(/\/$/, "")}/suggest`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(includeMotion ? { text, includeMotion: true } : { text }),
     signal: merged,
   });
 
@@ -72,6 +79,7 @@ async function requestAutoStyle(
     colorIndex: obj.colorIndex,
     fontIndex: obj.fontIndex,
   };
+  if (includeMotion && isMotionEffect(obj.motion)) result.motion = obj.motion;
   if (typeof obj.reason === "string") {
     result.reason = obj.reason;
   }
