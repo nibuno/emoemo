@@ -1,27 +1,32 @@
 # emoemo の操作計測
 
-作成ページは `VITE_ANALYTICS_ENDPOINT` の URL に5種類のイベントを送る。空欄なら送信しない。Worker はイベント名を `index1` と `blob1` に書き込み、受信時刻は Analytics Engine が記録する。
+作成ページは `VITE_ANALYTICS_ENDPOINT` の URL に7種類のイベントを送る。空欄なら送信しない。Worker はイベント名を `index1` と `blob1` に書き込み、受信時刻は Analytics Engine が記録する。
 
 | イベント | blob2 | double1 | double2 | double3 | double4 |
 | --- | --- | --- | --- | --- | --- |
 | page_open | | | | | |
+| motion_open | | | | | |
+| download_motion_gif | 背景 | | | | |
 | download_png | 背景 | 文字色番号 | フォント番号 | | |
 | download_gif | 背景 | | | コマ数 | 切替間隔（ms） |
-| auto_style_used | | 文字色番号 | フォント番号 | | |
+| auto_style_used | 動きを適用したときだけ motion | 文字色番号 | フォント番号 | | |
 | font_changed | | | フォント番号 | | |
 | invalid_event | 拒否の理由 | | | | |
 | ai_fallback | ランダム提案に切り替えた理由 | | | | |
+
+`download_motion_gif` の `blob3` には保存時の動きのキーが入る。動きの選び直しやプレビュー再生では保存回数は増えない。
 
 空欄の数値は集計から除く。たとえば GIF の `double1` の値は 0 でも、黒を選んだ回数には含めない。色とフォントの番号は [プリセットの定義](../src/constants.ts) の並び順に対応する。
 
 Worker は `/event` の本文を拒否すると、`blob1` に `invalid_event`、`blob2` に理由を書き込む。`json` は JSON を読み取れなかった場合、`size` は本文が512バイトを超えた場合、`schema` はイベント名・項目・値が仕様に合わない場合を表す。オリジンの検証やレート制限で拒否した通信は数えない。
 
-Worker は `/suggest` でランダムな提案に切り替えるたびに、`ai_fallback` を1件記録する。ブラウザが GPC や Do Not Track に従って `/event` の送信を止めていても集計する。`blob2` に書くのは次の4値のいずれかで、数値列は使わない。
+Worker は `/suggest` でランダムな提案に切り替えるたびに、`ai_fallback` を1件記録する。ブラウザが GPC や Do Not Track に従って `/event` の送信を止めていても集計する。`blob2` に書くのは次の5値のいずれかで、数値列は使わない。
 
 | 理由 | ランダムな提案に切り替える条件 |
 | --- | --- |
 | `not_object` | AI の回答から JSON オブジェクトを取得できなかった |
 | `out_of_range` | 色番号またはフォント番号が、選択肢の範囲内の整数でなかった |
+| `invalid_motion` | 動きの指定がないか、対応する8種類に含まれなかった |
 | `no_reason` | 提案理由が文字列でなかったか、空欄だった |
 | `ai_error` | Workers AI の呼び出しで例外が発生した |
 
@@ -76,7 +81,7 @@ curl --fail-with-body \
 ```sql
 SELECT blob1 AS event, SUM(_sample_interval) AS total
 FROM emoemo_events
-WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('download_png', 'download_gif')
+WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('download_png', 'download_gif', 'download_motion_gif')
 GROUP BY blob1
 ORDER BY total DESC
 ```
@@ -93,12 +98,39 @@ HAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0
 
 ### ページ表示1回あたりのダウンロード回数
 
+動く文字のGIFは2026年12月7日の計測開始分から含む。
+
 ```sql
-SELECT SUM(IF(blob1 IN ('download_png', 'download_gif'), _sample_interval, 0))
+SELECT SUM(IF(blob1 IN ('download_png', 'download_gif', 'download_motion_gif'), _sample_interval, 0))
        / SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS downloads_per_open
 FROM emoemo_events
-WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('page_open', 'download_png', 'download_gif')
+WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('page_open', 'download_png', 'download_gif', 'download_motion_gif')
 HAVING SUM(IF(blob1 = 'page_open', _sample_interval, 0)) > 0
+```
+
+### 動く文字の利用回数とGIF保存の内訳
+
+「開いた」は他のモードからの切り替え、「おまかせを適用」は有効な動きを画面に反映した操作、「GIFを保存」はダウンロード開始を数える。開き直しや複数回の保存もそれぞれ1回とする。計測開始前の利用は含まない。
+
+```sql
+SELECT SUM(IF(blob1 = 'motion_open', _sample_interval, 0)) AS opened,
+       SUM(IF(blob1 = 'auto_style_used' AND blob2 = 'motion', _sample_interval, 0)) AS suggested,
+       SUM(IF(blob1 = 'download_motion_gif', _sample_interval, 0)) AS saved
+FROM emoemo_events
+WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('motion_open', 'auto_style_used', 'download_motion_gif')
+```
+
+```sql
+SELECT SUM(IF(blob3 = 'bounce', _sample_interval, 0)) AS bounce,
+       SUM(IF(blob3 = 'shake', _sample_interval, 0)) AS shake,
+       SUM(IF(blob3 = 'bow', _sample_interval, 0)) AS bow,
+       SUM(IF(blob3 = 'peek', _sample_interval, 0)) AS peek,
+       SUM(IF(blob3 = 'impact', _sample_interval, 0)) AS impact,
+       SUM(IF(blob3 = 'spin', _sample_interval, 0)) AS spin,
+       SUM(IF(blob3 = 'glide', _sample_interval, 0)) AS glide,
+       SUM(IF(blob3 = 'sleep', _sample_interval, 0)) AS sleep
+FROM emoemo_events
+WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 = 'download_motion_gif'
 ```
 
 ### PNG の文字色
@@ -126,7 +158,7 @@ ORDER BY total DESC
 ```sql
 SELECT blob2 AS background, SUM(_sample_interval) AS total
 FROM emoemo_events
-WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('download_png', 'download_gif')
+WHERE timestamp > NOW() - INTERVAL '30' DAY AND blob1 IN ('download_png', 'download_gif', 'download_motion_gif')
 GROUP BY blob2
 ORDER BY total DESC
 ```
@@ -135,18 +167,20 @@ ORDER BY total DESC
 
 ### 受理した操作イベント数の推移
 
-受理した5種類のイベントを時間ごとに数える。その時間に受理が1件でもあれば、該当しないイベントの件数は0になる。受理がなければ、その時間の行は返らない。Grafana では列名がそのまま各系列の名前になる。
+受理した7種類のイベントを時間ごとに数える。その時間に受理が1件でもあれば、該当しないイベントの件数は0になる。受理がなければ、その時間の行は返らない。Grafana では列名がそのまま各系列の名前になる。
 
 ```sql
 SELECT intDiv(toUInt32(timestamp), 3600) * 3600 AS t,
        SUM(IF(blob1 = 'page_open', _sample_interval, 0)) AS page_open,
+       SUM(IF(blob1 = 'motion_open', _sample_interval, 0)) AS motion_open,
        SUM(IF(blob1 = 'download_png', _sample_interval, 0)) AS download_png,
        SUM(IF(blob1 = 'download_gif', _sample_interval, 0)) AS download_gif,
+       SUM(IF(blob1 = 'download_motion_gif', _sample_interval, 0)) AS download_motion_gif,
        SUM(IF(blob1 = 'auto_style_used', _sample_interval, 0)) AS auto_style_used,
        SUM(IF(blob1 = 'font_changed', _sample_interval, 0)) AS font_changed
 FROM emoemo_events
 WHERE timestamp > NOW() - INTERVAL '7' DAY
-  AND blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed')
+  AND blob1 IN ('page_open', 'motion_open', 'download_png', 'download_gif', 'download_motion_gif', 'auto_style_used', 'font_changed')
 GROUP BY t
 ORDER BY t
 ```
@@ -160,7 +194,7 @@ SELECT intDiv(toUInt32(timestamp), 3600) * 3600 AS t,
        SUM(IF(blob1 = 'invalid_event' AND blob2 = 'schema', _sample_interval, 0)) AS schema
 FROM emoemo_events
 WHERE timestamp > NOW() - INTERVAL '7' DAY
-  AND blob1 IN ('page_open', 'download_png', 'download_gif', 'auto_style_used', 'font_changed', 'invalid_event')
+  AND blob1 IN ('page_open', 'motion_open', 'download_png', 'download_gif', 'download_motion_gif', 'auto_style_used', 'font_changed', 'invalid_event')
 GROUP BY t
 ORDER BY t
 ```

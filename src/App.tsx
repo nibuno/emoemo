@@ -278,7 +278,10 @@ function App() {
     const result = await suggest(text, creationMode === "motion");
     if (!result) return;
     if (result.motion) setMotion(result.motion);
-    trackEvent("auto_style_used", { font_index: result.fontIndex, color_index: result.colorIndex });
+    trackEvent("auto_style_used", {
+      font_index: result.fontIndex, color_index: result.colorIndex,
+      ...(result.motion && { motion_applied: true }),
+    });
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex
         ? {
@@ -292,6 +295,7 @@ function App() {
 
   const handleModeChange = useCallback((nextMode: CreationMode) => {
     resetAutoStyle();
+    if (nextMode === "motion" && creationMode !== "motion") trackEvent("motion_open", {});
     setCreationMode(nextMode);
     setSelectedFrameIndex(0);
     if (nextMode === "sequence") {
@@ -300,7 +304,7 @@ function App() {
         : [...current, { ...current[0], text: "" }]
       );
     }
-  }, [resetAutoStyle]);
+  }, [creationMode, resetAutoStyle]);
 
   const handleFrameTextChange = useCallback((index: number, nextText: string) => {
     setFrames((current) => current.map((frame, frameIndex) => (
@@ -365,7 +369,7 @@ function App() {
           motion: mode, frame, backgroundColor, size: CANVAS_SIZE,
         });
         downloadBlob(blob, safeFileName(text, "gif"));
-        // download_gif の受信側は手動コマ送りのコマ数・テンポだけを受け付ける。
+        trackEvent("download_motion_gif", { background, motion: mode });
         addEmojiToHistory({ kind: mode, frame, background });
         return true;
       }
