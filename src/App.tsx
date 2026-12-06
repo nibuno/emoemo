@@ -11,7 +11,7 @@ import GifFrames from "./components/GifFrames";
 import MainPreview from "./components/MainPreview";
 import GifControls, { type TempoOption } from "./components/GifControls";
 import ModeSwitcher, { type OutputMode } from "./components/ModeSwitcher";
-import Button from "./components/Button";
+import DownloadButton from "./components/DownloadButton";
 import EmojiRain from "./components/EmojiRain";
 import { trackEvent } from "./utils/analytics";
 import { renderTextToCanvas } from "./utils/textRenderer";
@@ -348,7 +348,7 @@ function App() {
     : frames.length >= 2 && frames.every((frame) => Boolean(frame.text.trim()));
 
   const handleDownload = useCallback(async () => {
-    if (!canDownload || isDownloading) return;
+    if (!canDownload || isDownloading) return false;
     setIsDownloading(true);
     setDownloadError(null);
 
@@ -376,7 +376,7 @@ function App() {
           frameDelay: TEMPO_OPTIONS[tempoIndex].delay,
           background,
         });
-        return;
+        return true;
       }
 
       await document.fonts.load(`700 ${CANVAS_SIZE}px ${FONTS[selectedFontIndex].value}`, text);
@@ -404,10 +404,12 @@ function App() {
         font_index: selectedFontIndex,
       });
       addEmojiToHistory({ kind: "image", frame: toSavedFrame(selectedFrame), background });
+      return true;
     } catch (err) {
       captureException(err, mode === "gif" ? "download.gif" : "download.png");
       setDownloadError("ダウンロードできませんでした。もう一度試してね");
       console.error(err);
+      return false;
     } finally {
       setIsDownloading(false);
     }
@@ -503,23 +505,14 @@ function App() {
           />
 
           <div className="mt-auto flex flex-col items-center gap-1">
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              onClick={() => void handleDownload()}
-              disabled={!canDownload || isDownloading}
-              style={canDownload && !isDownloading
-                ? { backgroundColor: textColor }
-                : undefined}
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/>
-              </svg>
-              {isDownloading
-                ? "作成中..."
-                : `${mode === "gif" ? "GIF" : "PNG"}をダウンロード`}
-            </Button>
+            <DownloadButton
+              key={mode}
+              mode={mode}
+              textColor={textColor}
+              canDownload={canDownload}
+              isDownloading={isDownloading}
+              onDownload={handleDownload}
+            />
             {downloadError && (
               <p className="text-xs text-red-600 dark:text-red-400">{downloadError}</p>
             )}

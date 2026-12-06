@@ -101,6 +101,8 @@ async function downloadImage(page: Page, buttonName: string, fileName: string) {
   await page.getByRole("button", { name: buttonName, exact: true }).click();
   const download = await pendingDownload;
   expect(download.suggestedFilename()).toBe(fileName);
+  await expect(page.getByRole("button", { name: "保存しました", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: buttonName, exact: true })).toBeEnabled();
   return readFile(await download.path());
 }
 
