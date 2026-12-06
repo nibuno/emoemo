@@ -35,6 +35,20 @@ describe("fetchAutoStyle", () => {
     await expect(fetchAutoStyle("えも")).resolves.toEqual({ colorIndex: 1, fontIndex: 2 });
   });
 
+  it("動く文字のときだけ動きを依頼し、既知の動きを受け取る", async () => {
+    const style = { colorIndex: 1, fontIndex: 2 };
+    respondWith({ ...style, motion: "bow" });
+    await expect(fetchAutoStyle("感謝", { includeMotion: true })).resolves.toEqual({ ...style, motion: "bow" });
+    await expect(fetchAutoStyle("感謝")).resolves.toEqual(style);
+    const bodies = vi.mocked(fetch).mock.calls.map(([, init]) => init?.body);
+    expect(bodies).toEqual([JSON.stringify({ text: "感謝", includeMotion: true }), JSON.stringify({ text: "感謝" })]);
+  });
+
+  it.each([undefined, "unknown", "constructor"])("未指定・未対応の動き %s は適用しない", async motion => {
+    respondWith({ colorIndex: 1, fontIndex: 2, motion });
+    await expect(fetchAutoStyle("感謝", { includeMotion: true })).resolves.toEqual({ colorIndex: 1, fontIndex: 2 });
+  });
+
   it("reason が文字列なら受け取る", async () => {
     respondWith({ colorIndex: 0, fontIndex: 0, reason: "元気な感じ" });
     await expect(fetchAutoStyle("えも")).resolves.toEqual({
@@ -139,7 +153,7 @@ describe("fetchAutoStyle", () => {
         ),
       );
       const controller = new AbortController();
-      const pending = fetchAutoStyle("えも", controller.signal);
+      const pending = fetchAutoStyle("えも", { signal: controller.signal });
       controller.abort();
       await expect(pending).rejects.toThrowError(
         expect.objectContaining({ name: "AbortError" }),

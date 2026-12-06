@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { COLOR_OPTIONS } from "../src/constants";
 
 test.beforeEach(async ({ page }) => {
@@ -453,4 +453,36 @@ test("動く文字を開けば入力前に8種類の見本を比べられ、入�
   await expect(samples.getByRole("button", { name: "ぺこり" })).toHaveAttribute("aria-pressed", "true");
   await expect(slack.getByAltText("感謝")).toHaveCount(4);
   await expect(download).toBeDisabled();
+});
+
+test("動く文字のおまかせは色・フォント・動きを一緒に適用し、手でも選び直せる", async ({ page }) => {
+  await page.route("**/suggest", route => route.fulfill({
+    json: { colorIndex: 4, fontIndex: 1, motion: "bow", reason: "感謝を伝えるおじぎ" },
+  }));
+  await page.getByRole("button", { name: "動く文字", exact: true }).click();
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("ありがとう");
+  await page.getByRole("button", { name: /おまかせ/ }).click();
+  for (const name of ["緑", "丸ゴシック", "ぺこり"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+  }
+  const bytes = await downloadImage(page, "GIFをダウンロード", "ありがとう.gif");
+  expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
+  await page.getByRole("button", { name: "ふるふる", exact: true }).click();
+  await expect(page.getByRole("button", { name: "ふるふる", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("おまかせの応答待ちに手で選んだ動きは上書きされない", async ({ page }) => {
+  await page.getByRole("button", { name: "動く文字", exact: true }).click();
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("ありがとう");
+  const pending = new Promise<Route>(resolve => {
+    void page.route("**/suggest", resolve);
+  });
+  await page.getByRole("button", { name: /おまかせ/ }).click();
+  const route = await pending;
+  const choice = page.getByRole("button", { name: "ちらっ", exact: true });
+  const cancelled = page.waitForEvent("requestfailed", req => req.url().endsWith("/suggest"));
+  await choice.click();
+  await route.fulfill({ json: { colorIndex: 4, fontIndex: 1, motion: "bow" } });
+  await cancelled;
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
 });
