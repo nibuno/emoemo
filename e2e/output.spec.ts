@@ -73,7 +73,7 @@ test("ダウンロードボタンの上端を押して離しても保存でき�
   await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("EDGE");
   const download = page.waitForEvent("download");
   await pressEdge(page, page.getByRole("button", { name: "PNGをダウンロード" }), "top", 1);
-  expect((await download).suggestedFilename()).toBe("EDGE.png");
+  expect((await download).suggestedFilename()).toBe("edge.png");
 });
 
 test("文字色の縁とホバーで広がった縁を押しても選択できる", async ({ page }) => {
@@ -123,15 +123,36 @@ async function downloadImage(page: Page, buttonName: string, fileName: string) {
 
 test("PNG ファイルをダウンロードできる", async ({ page }) => {
   await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("OK");
-  const bytes = await downloadImage(page, "PNGをダウンロード", "OK.png");
+  const bytes = await downloadImage(page, "PNGをダウンロード", "ok.png");
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+});
+
+test("絵文字の名前をファイル名にし、ローマ字にできない文字は手で入れられる", async ({ page }) => {
+  const text = page.getByRole("textbox", { name: "テキスト", exact: true });
+  const name = page.getByRole("textbox", { name: "絵文字の名前", exact: true });
+
+  await text.fill("りょうかい");
+  await expect(name).toHaveValue("ryoukai");
+
+  // 漢字は読めないので名前を空にし、入力した文字のままで保存する
+  await text.fill("確認中");
+  await expect(name).toHaveValue("");
+  await downloadImage(page, "PNGをダウンロード", "確認中.png");
+
+  await name.fill("Kakunin Chu");
+  await expect(page.getByText("ファイル名 kakunin_chu.png", { exact: true })).toBeVisible();
+  await downloadImage(page, "PNGをダウンロード", "kakunin_chu.png");
+
+  // テキストを変えたら、名前はテキストから作り直す
+  await text.fill("おわり");
+  await expect(name).toHaveValue("owari");
 });
 
 test("2 コマを入力して GIF ファイルをダウンロードできる", async ({ page }) => {
   await page.getByRole("button", { name: "コマ送り", exact: true }).click();
   await page.getByRole("textbox", { name: "1コマ目のテキスト" }).fill("ONE");
   await page.getByRole("textbox", { name: "2コマ目のテキスト" }).fill("TWO");
-  const bytes = await downloadImage(page, "GIFをダウンロード", "ONE.gif");
+  const bytes = await downloadImage(page, "GIFをダウンロード", "one.gif");
   expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
 });
 
@@ -318,7 +339,7 @@ for (const effect of ["ぴょんぴょん", "ふるふる", "ぺこり", "ちら
     const still = await reaction.screenshot();
     await expect.poll(async () => still.equals(await reaction.screenshot()), sampling).toBe(false);
 
-    const bytes = await downloadImage(page, "GIFをダウンロード", "やった.gif");
+    const bytes = await downloadImage(page, "GIFをダウンロード", "yatta.gif");
     expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
     expect([bytes.readUInt16LE(6), bytes.readUInt16LE(8)]).toEqual([128, 128]);
     const previewBytes = await slack.first().evaluate(async (img: HTMLImageElement) =>
@@ -465,7 +486,7 @@ test("動く文字のおまかせは色・フォント・動きを一緒に適�
   for (const name of ["緑", "丸ゴシック", "ぺこり"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
   }
-  const bytes = await downloadImage(page, "GIFをダウンロード", "ありがとう.gif");
+  const bytes = await downloadImage(page, "GIFをダウンロード", "arigatou.gif");
   expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
   await page.getByRole("button", { name: "ふるふる", exact: true }).click();
   await expect(page.getByRole("button", { name: "ふるふる", exact: true })).toHaveAttribute("aria-pressed", "true");
