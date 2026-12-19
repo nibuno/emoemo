@@ -143,9 +143,11 @@ test("絵文字の名前をファイル名にし、ローマ字にできない�
   await expect(page.getByText("ファイル名 kakunin_chu.png", { exact: true })).toBeVisible();
   await downloadImage(page, "PNGをダウンロード", "kakunin_chu.png");
 
-  // テキストを変えたら、名前はテキストから作り直す
+  // テキストを変えたら、名前はテキストから作り直す。元のテキストに戻しても手で入れた名前は戻らない
   await text.fill("おわり");
   await expect(name).toHaveValue("owari");
+  await text.fill("確認中");
+  await expect(name).toHaveValue("");
 });
 
 test("2 コマを入力して GIF ファイルをダウンロードできる", async ({ page }) => {

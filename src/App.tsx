@@ -24,7 +24,7 @@ import { renderSavedEmoji } from "./utils/emojiImage";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
-import { toEmojiName } from "./utils/emojiName";
+import { emojiNameFromField, toEmojiName } from "./utils/emojiName";
 import { useMotionPreview } from "./hooks/useMotionPreview";
 import { MOTION_PRESETS, isMotionEffect, type MotionEffect } from "./utils/textMotions";
 import { useAutoStyle } from "./hooks/useAutoStyle";
@@ -173,8 +173,6 @@ function App() {
   const [tempoIndex, setTempoIndex] = useState(1);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  // 手で直した名前。元にしたテキストが変わったら、テキストから作り直す
-  const [editedName, setEditedName] = useState<{ source: string; value: string } | null>(null);
   const selectedFrame = frames[selectedFrameIndex] ?? frames[0] ?? DEFAULT_GIF_FRAME;
   const { text, textColor, fontIndex: selectedFontIndex } = selectedFrame;
   const gifPlayback = useGifPlayback(mode === "gif" ? frames.length : 1, TEMPO_OPTIONS[tempoIndex].delay);
@@ -359,8 +357,15 @@ function App() {
 
   // コマ送りは1コマ目の文字から名前を作る
   const nameSource = mode === "gif" ? frames[0]?.text ?? "" : text;
-  const nameValue = editedName?.source === nameSource ? editedName.value : toEmojiName(nameSource) ?? "";
-  const emojiName = toEmojiName(nameValue);
+  // 手で直した名前。元にしたテキストが変わったら捨てて、テキストから作り直す
+  const [editedName, setEditedName] = useState<string | null>(null);
+  const [editedNameSource, setEditedNameSource] = useState(nameSource);
+  if (editedNameSource !== nameSource) {
+    setEditedNameSource(nameSource);
+    setEditedName(null);
+  }
+  const nameValue = (editedNameSource === nameSource ? editedName : null) ?? toEmojiName(nameSource) ?? "";
+  const emojiName = emojiNameFromField(nameValue);
   const fileExtension = mode === "image" ? "png" : "gif";
   const fileName = safeFileName(emojiName ?? nameSource, fileExtension);
 
@@ -512,7 +517,7 @@ function App() {
 
           <EmojiNameField
             value={nameValue}
-            onChange={(value) => setEditedName({ source: nameSource, value })}
+            onChange={setEditedName}
             fileName={emojiName && nameSource.trim() ? fileName : null}
             hasText={Boolean(nameSource.trim())}
           />

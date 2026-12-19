@@ -5,6 +5,7 @@
  * - 英字は小文字にする。全角の英数字は半角にする
  * - 空白・改行・記号は `_` にし、続いたら1つにまとめる。`-` と `_` はそのまま残す
  * - 長音「ー」は落とす（らーめん → ramen）
+ * - 母音・や行の前の「ん」は nn にする（こんや → konnya）
  * - 漢字などローマ字にできない文字があれば null を返す。読みは人が入れる
  */
 
@@ -41,7 +42,8 @@ const KANA_PAIRS: Readonly<Record<string, string>> = {
   びゃ: "bya", びゅ: "byu", びょ: "byo", ぴゃ: "pya", ぴゅ: "pyu", ぴょ: "pyo",
   みゃ: "mya", みゅ: "myu", みょ: "myo", りゃ: "rya", りゅ: "ryu", りょ: "ryo",
   ふぁ: "fa", ふぃ: "fi", ふぇ: "fe", ふぉ: "fo",
-  てぃ: "ti", でぃ: "di", とぅ: "tu", どぅ: "du",
+  てぃ: "ti", でぃ: "di", とぅ: "tu", どぅ: "du", てゅ: "tyu", でゅ: "dyu",
+  つぁ: "tsa", つぃ: "tsi", つぇ: "tse", つぉ: "tso", ふゅ: "fyu",
   うぃ: "wi", うぇ: "we", うぉ: "wo",
   ゔぁ: "va", ゔぃ: "vi", ゔぇ: "ve", ゔぉ: "vo",
 };
@@ -87,7 +89,9 @@ function toRomaji(text: string): string | null {
       const consonant = kana.romaji.startsWith("ch") ? "t" : kana.romaji[0];
       result += (doubleNext && !"aiueon".includes(consonant) ? consonant : "") + kana.romaji;
       index += kana.length;
-    } else if (char === "ー" || char === "〜" || char === "~") {
+      // 母音・や行の前の「ん」は nn にして、「こんや」と「こにゃ」を区別する
+      if (kana.romaji === "n" && /^[aiueoy]/.test(readKana(chars, index)?.romaji ?? "")) result += "n";
+    } else if (char === "ー") {
       index++;
     } else if (/[a-z0-9_-]/.test(char)) {
       result += char;
@@ -101,6 +105,15 @@ function toRomaji(text: string): string | null {
     doubleNext = false;
   }
   return result;
+}
+
+/**
+ * 名前欄の値から、保存に使う名前を決める。
+ * 使える文字だけで書かれていれば、手で入れたとおりに使う（`_ok` や `a__b` も変えない）。
+ */
+export function emojiNameFromField(value: string): string | null {
+  if (/^[a-z0-9_-]+$/.test(value)) return value.slice(0, MAX_NAME_LENGTH);
+  return toEmojiName(value);
 }
 
 export function toEmojiName(text: string): string | null {
