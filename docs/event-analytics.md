@@ -63,6 +63,16 @@ Workers Free の書き込み枠は1日10万データポイントで、ほかの�
 
 この2枚は Web Analytics のビーコンから集計しており、`page_open` などの操作イベントとは別の値を表示する。[除外用の拡張機能](#自分の-chrome-を訪問数pv操作イベントから除外する)はビーコンの読み込みと `/event` の送信をどちらも止めるので、有効にしたブラウザのアクセスはこの2枚にも操作イベントのパネルにも数えない。除外は有効にした後のアクセスにだけ効く。過去の集計から自分の訪問を取り除くことはできない。
 
+## Grafana で長期推移を見る
+
+emoemo-proxy の Cron が毎日 01:17 UTC に、前日までの訪問数・ページビューと操作イベント数を日別に集計し、D1 の `emoemo-analytics` に保存する。日付は UTC で区切り、時間別の件数は残さない。日次集計のセットアップと復旧は [emoemo-proxy の README](https://github.com/nibuno/emoemo-proxy#readme) を参照。
+
+1. Cloudflare で対象アカウントに限定し、`D1 Read` 権限だけを持つ API トークンを発行する。
+2. Grafana で訪問数・PV 用とは別に、D1 用の Infinity データソースを作る。認証方式は **Bearer Token** にして、手順1のトークンを登録する。**Allowed hosts** に `https://api.cloudflare.com` を追加する。
+3. **Dashboards → New → Import** で [長期推移の JSON](grafana-long-term.json) を読み込む。D1 用のデータソースを選び、Cloudflare のアカウント ID と `emoemo-analytics` のデータベース ID を入力する。
+
+初期表示は過去1年。Cron の実行後に「最終集計日」が両方とも UTC の前日になっているか確かめる。月別のグラフには、選んだ期間のうち集計済みの日の合計を表示する。空白は0件とは限らない。
+
 ## SQL API で集計する
 
 下記の SQL を1本ずつファイルに保存して実行する。環境変数には対象のアカウント ID と読み取り用トークンを設定する。
@@ -215,20 +225,21 @@ GROUP BY t
 ORDER BY t
 ```
 
-データの保持期間は3か月。月ごとの推移を残すときは、期間を暦月にそろえ、月に一度、集計値と対象期間を Issue または docs に記録する。[Analytics Engine の保持期間](https://developers.cloudflare.com/analytics/analytics-engine/limits/)
+[Analytics Engine の保持期間](https://developers.cloudflare.com/analytics/analytics-engine/limits/)は3か月。日別の件数は emoemo-proxy が D1 に自動で保存する。
 
 ## イベントを増やすときに直す場所
 
-ブラウザから送るイベントでは次の6か所を確認する。Worker 内で発生するイベントでは3〜6を確認し、3では発生箇所から書き込む。**ポリシーを後回しにしない。** 送っているのに書いていない状態を作らないため、コードと同じ PR で直す。
+ブラウザから送るイベントでは次の7項目を確認する。Worker 内で発生するイベントでは3〜7を確認し、3では発生箇所から書き込む。**ポリシーを後回しにしない。** 送っているのに書いていない状態を作らないため、コードと同じ PR で直す。
 
 | # | 場所 | 何を直すか |
 |---|---|---|
 | 1 | `src/types/analytics.ts` | `AnalyticsEventParams` にイベント名と値の型を足す |
 | 2 | 呼び出し側（`src/App.tsx` など） | `trackEvent` を呼ぶ |
 | 3 | `nibuno/emoemo-proxy` の `src/index.ts` | `eventDataPoint` の `switch` に `case` を足す。値があれば blob・double の空き枠に割り当てる |
-| 4 | この文書の「データポイントの割り当て」と該当する SQL | 枠の表と、集計クエリ |
-| 5 | `docs/grafana-events.json` | パネルのクエリ。**`SELECT` の列と `WHERE` の両方** |
+| 4 | この文書の冒頭の表と該当する SQL | 枠の割り当てと集計クエリ |
+| 5 | `docs/grafana-events.json` と `docs/grafana-long-term.json` | パネルのクエリ。**`SELECT` の列と `WHERE` の両方** |
 | 6 | `privacy.html` | **送られる情報**。計測の内容を列挙しているので、増えたぶんを書く |
+| 7 | `nibuno/emoemo-proxy` の `src/rollup.ts` と `migrations` | 日次集計で保存するのは `blob1`〜`blob3` と `double1`〜`double4` だけ。`blob4` 以降や `double5` 以降を使うときは、集計処理を直し、D1 に列を足す |
 
 ### 忘れたときに何が起きるか
 
@@ -238,6 +249,7 @@ ORDER BY t
 | 1・2（送信側） | そのイベントが送られない | **気づけない** |
 | 5（パネル） | グラフに現れない | **気づけない。** ほかの系列は正常に見える |
 | 6（ポリシー） | 書いていない送信が走る | **気づけない** |
+| 7（日次集計） | 新しい枠の値が D1 に残らない | **気づけない。** 件数は集計される |
 
 **検知できるのは3だけ。** ほかは仕組みがないので、この表を手で確かめる。グラフが動いていることは、全イベントが届いていることを意味しない。
 
