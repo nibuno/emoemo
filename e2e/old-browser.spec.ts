@@ -21,3 +21,20 @@ test("Object.hasOwn がないブラウザでも、画面を表示して動く文
   await page.getByRole("button", { name: "ぺこり", exact: true }).click();
   await expect(page.getByRole("button", { name: "ぺこり", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
+
+// Chrome 91 以前には配列や文字列の at() がない。
+// 漢字の読みは描画中に推定するので、そこで呼ぶと画面ごと落ちる。
+test("at() がないブラウザでも、漢字の読みから名前を作れる", async ({ page }) => {
+  await page.route("https://*.ingest.us.sentry.io/**", (route) => route.abort());
+  await page.route("https://static.cloudflareinsights.com/**", (route) => route.abort());
+  await page.route("**/event", (route) => route.fulfill({ status: 204 }));
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Array.prototype, "at");
+    Reflect.deleteProperty(String.prototype, "at");
+  });
+  await page.goto("./");
+  expect(await page.evaluate(() => "at" in Array.prototype || "at" in String.prototype)).toBe(false);
+  // 例外辞書の「大好」に送りがなが続く言葉。単語の終わりと読みの終わりを調べる処理を両方通る。
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("大好き");
+  await expect(page.getByRole("textbox", { name: "絵文字の名前", exact: true })).toHaveValue("daisuki");
+});

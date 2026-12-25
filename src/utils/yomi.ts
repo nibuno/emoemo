@@ -131,13 +131,13 @@ export function createYomiReader(data: ArrayBuffer): YomiReader {
    */
   function canUseException(word: string[], before: string, after: string): boolean {
     // 「堂々」のような繰り返しは、長い言葉の中でも読みが変わりにくい
-    if (word.some(isUnreadable) || (word.length > 1 && word.at(-1) === "々")) return true;
+    if (word.some(isUnreadable) || (word.length > 1 && word[word.length - 1] === "々")) return true;
     if (HAN.test(before) || HAN.test(after.charAt(0))) return false;
     if (word.length === 1) return !/[ぁ-ゖ]/.test(before) && (!/^[ぁ-ゖァ-ヶ]/.test(after) || KATAKANA_WORD.test(after));
     if (PARTICLE.test(after) || KATAKANA_WORD.test(after)) return true;
     // 「大好＝ダイスキ」に「き」が続くように、読みの終わりが重なるなら送りがな
     const next = toSymbol(after.charAt(0));
-    const last = toSymbol(exceptions.get(word.join(""))?.at(-1) ?? "");
+    const last = toSymbol((exceptions.get(word.join("")) ?? "").slice(-1));
     return next !== last;
   }
 
