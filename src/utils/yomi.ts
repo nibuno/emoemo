@@ -18,8 +18,11 @@ const HAN = /[\u3400-\u9fff々]/;
 /** 漢字の字形だけを変える、目に見えない文字（異体字セレクタ）。読みは変わらないので取り除く */
 const HAN_VARIATION = /(\p{Script=Han})[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]+/gu;
 
-/** 単語のすぐ後ろに付いても、単語の切れ目だとみなせる文字。主に助詞と「です」「だ」の頭 */
-const AFTER_WORD = /[はがをにでとのもへやだねよな]/;
+/** 助詞と「です」「だ」の頭。例外の読みの終わりと同じ文字で始まっても、送りがなではなく次の言葉とみなす */
+const PARTICLE = /^(?:[はがをにでとのもへやだねよな]|から|まで|しか|って)/;
+
+/** 3文字以上続くカタカナは、送りがな（嬉シイ）ではなく次の言葉（嵐ライブ）とみなす */
+const KATAKANA_WORD = /^[ァ-ヶー]{3}/;
 
 interface Matrix {
   values: Float32Array;
@@ -126,19 +129,23 @@ export function createYomiReader(data: ArrayBuffer): YomiReader {
    * 例外の単語を、前後の文字から見て使ってよいか。
    * 隣に漢字や送りがながあれば、別の言葉の一部かもしれない（食 と 食べる、大好 と 大好き、生も と 先生も）
    */
-  function canUseException(word: string[], before = "", after = ""): boolean {
-    if (word.length === 1) return !/[\u3400-\u9fff々ぁ-ゖ]/.test(before + after);
+  function canUseException(word: string[], before: string, after: string): boolean {
     // 「堂々」のような繰り返しは、長い言葉の中でも読みが変わりにくい
-    if (word.at(-1) === "々" || word.some(isUnreadable)) return true;
-    const next = /[ァ-ヶ]/.test(after) ? toSymbol(after) : after; // 送りがなはカタカナのこともある（大好キ）
-    return !HAN.test(before + next) && (!/[ぁ-ゖ]/.test(next) || AFTER_WORD.test(next));
+    if (word.some(isUnreadable) || (word.length > 1 && word.at(-1) === "々")) return true;
+    if (HAN.test(before) || HAN.test(after.charAt(0))) return false;
+    if (word.length === 1) return !/[ぁ-ゖ]/.test(before) && (!/^[ぁ-ゖァ-ヶ]/.test(after) || KATAKANA_WORD.test(after));
+    if (PARTICLE.test(after) || KATAKANA_WORD.test(after)) return true;
+    // 「大好＝ダイスキ」に「き」が続くように、読みの終わりが重なるなら送りがな
+    const next = toSymbol(after.charAt(0));
+    const last = toSymbol(exceptions.get(word.join(""))?.at(-1) ?? "");
+    return next !== last;
   }
 
   /** index から始まる、いちばん長い例外の単語 */
   function findException(chars: string[], index: number): string | null {
     for (let length = Math.min(longestException, chars.length - index); length > 0; length--) {
       const word = chars.slice(index, index + length);
-      if (exceptions.has(word.join("")) && canUseException(word, chars[index - 1], chars[index + length])) return word.join("");
+      if (exceptions.has(word.join("")) && canUseException(word, chars[index - 1] ?? "", chars.slice(index + length, index + length + 3).join(""))) return word.join("");
     }
     return null;
   }
