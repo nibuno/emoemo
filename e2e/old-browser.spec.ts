@@ -14,6 +14,9 @@ test("Object.hasOwn がないブラウザでも、画面を表示して動く文
   await page.goto("./");
   expect(await page.evaluate(() => "hasOwn" in Object)).toBe(false);
   await expect(page.getByRole("textbox", { name: "テキスト", exact: true })).toBeVisible();
+  // 復元に失敗しても例外は握りつぶされて「白」になるので、選択状態で確かめる。
+  const background = page.getByRole("group", { name: "背景", exact: true });
+  await expect(background.getByRole("button", { name: "黒", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "動く文字", exact: true }).click();
   await page.getByRole("button", { name: "ぺこり", exact: true }).click();
   await expect(page.getByRole("button", { name: "ぺこり", exact: true })).toHaveAttribute("aria-pressed", "true");
