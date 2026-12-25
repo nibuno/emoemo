@@ -21,15 +21,24 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
   else if (hasText) note = "英小文字・数字・_・- のみ";
 
   return (
-    <div>
-      {/* スマートフォン幅では、長いファイル名も読めるよう案内を次の行に置く。文言の有無で下がずれないよう1行ぶんの高さを保つ */}
-      <div className="mb-2 flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-baseline sm:justify-between">
+    <div className="group">
+      {/* スマートフォン幅では、長いファイル名も読めるよう案内を次の行に置く */}
+      <div className="mb-2 flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-center">
         <label htmlFor={inputId} className="shrink-0 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">
           絵文字の名前
         </label>
-        <p id={noteId} title={note} className="h-4 truncate text-xs text-gray-500 dark:text-gray-400">
-          {note}
-        </p>
+        {/* 文言の有無や長さで下がずれないよう、常に1行ぶんの高さにする。入りきらない名前は、入力中だけ上に重ねて全文を出す */}
+        <div className="relative h-4 min-w-0 sm:flex-1">
+          <p
+            id={noteId}
+            title={note}
+            className="absolute inset-x-0 bottom-0 z-10 truncate text-xs text-gray-500 sm:text-right dark:text-gray-400
+              group-focus-within:whitespace-normal group-focus-within:break-all
+              group-focus-within:bg-white dark:group-focus-within:bg-gray-950"
+          >
+            {note}
+          </p>
+        </div>
       </div>
       <input
         id={inputId}

@@ -156,14 +156,16 @@ test("漢字がなければ読みのモデルを読み込まない", async ({ pa
   await expect.poll(() => requests).toBe(1);
 });
 
-test("PC 幅で長い名前を入れても、右カラムが横に広がらない", async ({ page }) => {
+test("PC 幅で長い名前を入れても、右カラムが広がらず、入力中は全文を読める", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const column = page.getByRole("region", { name: "できあがり" });
   await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("OK");
   const before = await column.boundingBox();
   await page.getByRole("textbox", { name: "絵文字の名前", exact: true }).fill("w".repeat(40));
-  await expect(page.getByText(`ファイル名 ${"w".repeat(40)}.png`, { exact: true })).toBeVisible();
-  expect((await column.boundingBox())?.width).toBe(before?.width);
+  const note = page.getByText(`ファイル名 ${"w".repeat(40)}.png`, { exact: true });
+  await expect(note).toBeVisible();
+  expect(await column.boundingBox()).toEqual(before);
+  expect(await note.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
 test("読みのモデルを読み込めないときは、名前を手で入れられる", async ({ page }) => {
