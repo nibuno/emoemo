@@ -41,6 +41,8 @@ $py tools/yomi/export.py /tmp/yomi/work src/assets/yomi.bin
 
 ## 成績表
 
+テストの作り方、採用の条件、間違いの集め方は [docs/yomi-evaluation.md](../../docs/yomi-evaluation.md) に書いた。
+
 [eval/result.md](./eval/result.md) に、今のモデルの正解率と、間違えた言葉の一覧がある。モデルが推定した読みと正しい読みを、それぞれ絵文字の名前に変えて比べている。長音のように名前に出ない違いは、間違いに数えない。読みそのものの一致は `src/utils/yomi.test.ts` が `dev.tsv` で確かめる。
 
 `npm test` が毎回採点し直し、成績表と違えば失敗する。CI でも動くので、モデルや読み方のコードを変えて結果が変わると必ず気づける。変わってよいときは、成績表を更新してコミットする。どの言葉が直り、どの言葉が新しく間違いになったかは、PR の差分で分かる。
