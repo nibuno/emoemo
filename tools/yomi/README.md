@@ -34,7 +34,7 @@ $py tools/yomi/prepare.py /tmp/yomi /tmp/yomi/rohan.txt /tmp/yomi/work
 $py tools/yomi/corpus.py /tmp/yomi/work /tmp/yomi/tatoeba.txt /tmp/yomi/wiki.parquet
 $py tools/yomi/samples.py /tmp/yomi/work 4800000
 $py tools/yomi/train.py /tmp/yomi/work 20000
-$py tools/yomi/export.py /tmp/yomi/work public/yomi.bin
+$py tools/yomi/export.py /tmp/yomi/work src/assets/yomi.bin
 ```
 
 ## 採点
@@ -42,7 +42,7 @@ $py tools/yomi/export.py /tmp/yomi/work public/yomi.bin
 `eval/dev.tsv` は設計や設定を決めるときに見る60語、`eval/test.tsv` は学習の前に決めて最後に1度だけ使う240語。
 
 ```bash
-node tools/yomi/compare.mjs public/yomi.bin tools/yomi/eval/test.tsv --errors
+node tools/yomi/compare.mjs src/assets/yomi.bin tools/yomi/eval/test.tsv --errors
 ```
 
 既存のモデルと比べるときは、`/tmp/yomi/others` に次を置いて、引数の最後に渡す。
@@ -64,4 +64,4 @@ node tools/yomi/compare.mjs public/yomi.bin tools/yomi/eval/test.tsv --errors
 
 文章の読みは、形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs)（Apache-2.0）で付けた。文章そのものは `yomi.bin` に入れていない。
 
-`public/yomi.bin` には SudachiDict から作ったものが含まれるので、公開するときは [public/yomi-license.txt](../../public/yomi-license.txt) も一緒に置く。
+`src/assets/yomi.bin` には SudachiDict から作ったものが含まれるので、公開するときは [public/yomi-license.txt](../../public/yomi-license.txt) も一緒に置く。

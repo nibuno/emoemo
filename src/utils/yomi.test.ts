@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createYomiReader } from "./yomi";
 
 function loadModel(): ArrayBuffer {
-  return new Uint8Array(gunzipSync(readFileSync("public/yomi.bin"))).buffer;
+  return new Uint8Array(gunzipSync(readFileSync("src/assets/yomi.bin"))).buffer;
 }
 
 function toKatakana(text: string): string {

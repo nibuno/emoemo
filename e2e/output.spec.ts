@@ -127,14 +127,40 @@ test("PNG ファイルをダウンロードできる", async ({ page }) => {
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
 });
 
-test("絵文字の名前をファイル名にし、ローマ字にできない文字は手で入れられる", async ({ page }) => {
+test("漢字の読みから名前を作り、手で直せる", async ({ page }) => {
   const text = page.getByRole("textbox", { name: "テキスト", exact: true });
   const name = page.getByRole("textbox", { name: "絵文字の名前", exact: true });
 
+  await text.fill("確認中");
+  await expect(name).toHaveValue("kakuninchuu");
+  await downloadImage(page, "PNGをダウンロード", "kakuninchuu.png");
+  await text.fill("LGTMは最高");
+  await expect(name).toHaveValue("lgtmhasaikou");
+
+  await name.fill("saikou");
+  await downloadImage(page, "PNGをダウンロード", "saikou.png");
+});
+
+test("漢字がなければ読みのモデルを読み込まない", async ({ page }) => {
+  let requests = 0;
+  page.on("request", (request) => { if (/yomi[^/]*\.bin/.test(request.url())) requests++; });
+  const text = page.getByRole("textbox", { name: "テキスト", exact: true });
+  await text.fill("りょうかい");
+  await expect(page.getByRole("textbox", { name: "絵文字の名前", exact: true })).toHaveValue("ryoukai");
+  expect(requests).toBe(0);
+  await text.fill("了解");
+  await expect.poll(() => requests).toBe(1);
+});
+
+test("読みのモデルを読み込めないときは、名前を手で入れられる", async ({ page }) => {
+  const text = page.getByRole("textbox", { name: "テキスト", exact: true });
+  const name = page.getByRole("textbox", { name: "絵文字の名前", exact: true });
+
+  await page.route(/yomi[^/]*\.bin/, (route) => route.abort());
   await text.fill("りょうかい");
   await expect(name).toHaveValue("ryoukai");
 
-  // 漢字は読めないので名前を空にし、入力した文字のままで保存する
+  // 漢字の読みが分からないので名前を空にし、入力した文字のままで保存する
   await text.fill("確認中");
   await expect(name).toHaveValue("");
   await downloadImage(page, "PNGをダウンロード", "確認中.png");
