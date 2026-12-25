@@ -18,13 +18,28 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
   let note = "";
   if (fileName) note = `ファイル名 ${fileName}`;
   else if (isLoading) note = "漢字の読みを調べています";
-  else if (hasText) note = "使える文字は英小文字、数字、_、-";
+  else if (hasText) note = "英小文字・数字・_・- のみ";
 
   return (
-    <div>
-      <label htmlFor={inputId} className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
-        絵文字の名前
-      </label>
+    <div className="group">
+      {/* スマートフォン幅では、長いファイル名も読めるよう案内を次の行に置く */}
+      <div className="mb-2 flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-center">
+        <label htmlFor={inputId} className="shrink-0 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">
+          絵文字の名前
+        </label>
+        {/* 文言の有無や長さで下がずれないよう、常に1行ぶんの高さにする。入りきらない名前は、入力中だけ上に重ねて全文を出す */}
+        <div className="relative h-4 min-w-0 sm:flex-1">
+          <p
+            id={noteId}
+            title={note}
+            className="absolute inset-x-0 bottom-0 z-10 truncate text-xs text-gray-500 sm:text-right dark:text-gray-400
+              group-focus-within:whitespace-normal group-focus-within:break-all
+              group-focus-within:bg-white dark:group-focus-within:bg-gray-950"
+          >
+            {note}
+          </p>
+        </div>
+      </div>
       <input
         id={inputId}
         value={value}
@@ -38,10 +53,6 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
           dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100
           focus:ring-2 focus:ring-gray-400 dark:focus:ring-gray-500 focus:border-transparent"
       />
-      {/* 文言の有無や長さで下がずれないよう、常に1行ぶんの高さにする */}
-      <p id={noteId} className="mt-1 h-4 truncate text-xs text-gray-500 dark:text-gray-400">
-        {note}
-      </p>
       {/* 案内は入力のたびに変わるので読み上げず、読み込みを始めたことだけを伝える */}
       <p role="status" className="sr-only">
         {isLoading ? "漢字の読みを調べて、絵文字の名前に入れます" : ""}

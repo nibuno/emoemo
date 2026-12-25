@@ -516,14 +516,6 @@ function App() {
               />
             )}
           </TextInput>
-
-          <EmojiNameField
-            value={nameValue}
-            onChange={setEditedName}
-            fileName={emojiName && nameSource.trim() ? fileName : null}
-            hasText={Boolean(nameSource.trim())}
-            isLoading={suggestedName.isLoading}
-          />
         </Section>
 
         <Section label="ととのえる">
@@ -550,8 +542,8 @@ function App() {
         <div
           ref={columnRef}
           className={imageLayout
-            ? "lg:grid lg:self-stretch"
-            : "lg:grid lg:min-h-(--image-column-height) lg:sticky lg:top-8"}
+            ? "lg:grid lg:grid-cols-1 lg:self-stretch"
+            : "lg:grid lg:grid-cols-1 lg:min-h-(--image-column-height) lg:sticky lg:top-8"}
           style={imageColumnHeight === undefined
             ? undefined
             : { "--image-column-height": `${imageColumnHeight}px` } as React.CSSProperties}
@@ -572,18 +564,27 @@ function App() {
             backgroundColor={backgroundColor}
           />
 
-          <div className="relative mt-auto flex flex-col items-center gap-1">
-            <DownloadButton
-              key={mode}
-              mode={mode === "image" ? "image" : "gif"}
-              textColor={textColor}
-              canDownload={canDownload}
-              isDownloading={isDownloading}
-              onDownload={handleDownload}
+          <div className="mt-auto flex flex-col gap-3">
+            <EmojiNameField
+              value={nameValue}
+              onChange={setEditedName}
+              fileName={emojiName && nameSource.trim() ? fileName : null}
+              hasText={Boolean(nameSource.trim())}
+              isLoading={suggestedName.isLoading}
             />
-            {downloadError && (
-              <p className="text-xs text-red-600 dark:text-red-400">{downloadError}</p>
-            )}
+            <div className="relative flex flex-col items-center gap-1">
+              <DownloadButton
+                key={mode}
+                mode={mode === "image" ? "image" : "gif"}
+                textColor={textColor}
+                canDownload={canDownload}
+                isDownloading={isDownloading}
+                onDownload={handleDownload}
+              />
+              {downloadError && (
+                <p className="text-xs text-red-600 dark:text-red-400">{downloadError}</p>
+              )}
+            </div>
           </div>
         </Section>
         </div>

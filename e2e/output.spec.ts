@@ -156,6 +156,18 @@ test("漢字がなければ読みのモデルを読み込まない", async ({ pa
   await expect.poll(() => requests).toBe(1);
 });
 
+test("PC 幅で長い名前を入れても、右カラムが広がらず、入力中は全文を読める", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const column = page.getByRole("region", { name: "できあがり" });
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("OK");
+  const before = await column.boundingBox();
+  await page.getByRole("textbox", { name: "絵文字の名前", exact: true }).fill("w".repeat(40));
+  const note = page.getByText(`ファイル名 ${"w".repeat(40)}.png`, { exact: true });
+  await expect(note).toBeVisible();
+  expect(await column.boundingBox()).toEqual(before);
+  expect(await note.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
 test("読みのモデルを読み込めないときは、名前を手で入れられる", async ({ page }) => {
   const text = page.getByRole("textbox", { name: "テキスト", exact: true });
   const name = page.getByRole("textbox", { name: "絵文字の名前", exact: true });
@@ -166,7 +178,7 @@ test("読みのモデルを読み込めないときは、名前を手で入れ�
 
   // 漢字の読みが分からないので名前を空にし、入力した文字のままで保存する
   await text.fill("確認中");
-  await expect(page.getByText("使える文字は英小文字、数字、_、-")).toBeVisible();
+  await expect(page.getByText("英小文字・数字・_・- のみ")).toBeVisible();
   await expect(name).toHaveValue("");
   await downloadImage(page, "PNGをダウンロード", "確認中.png");
 
@@ -180,7 +192,7 @@ test("読みのモデルを読み込めないときは、名前を手で入れ�
   const failed = page.waitForEvent("requestfailed", (request) => /yomi[^/]*\.bin/.test(request.url()));
   await text.fill("確認中");
   await failed;
-  await expect(page.getByText("使える文字は英小文字、数字、_、-")).toBeVisible();
+  await expect(page.getByText("英小文字・数字・_・- のみ")).toBeVisible();
   await expect(name).toHaveValue("");
 
   // 同じテキストを入れ直しても、読み込みをやり直し、その間は案内を出す
