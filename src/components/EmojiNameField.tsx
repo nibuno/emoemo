@@ -42,6 +42,10 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
       <p id={noteId} className="mt-1 h-4 truncate text-xs text-gray-500 dark:text-gray-400">
         {note}
       </p>
+      {/* 案内は入力のたびに変わるので読み上げず、読み込みを始めたことだけを伝える */}
+      <p role="status" className="sr-only">
+        {isLoading ? "漢字の読みを調べて、絵文字の名前に入れます" : ""}
+      </p>
     </div>
   );
 }

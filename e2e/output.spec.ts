@@ -136,6 +136,8 @@ test("漢字の読みから名前を作り、手で直せる", async ({ page }) 
   await downloadImage(page, "PNGをダウンロード", "kakuninchuu.png");
   await text.fill("LGTMは最高");
   await expect(name).toHaveValue("lgtmhasaikou");
+  await text.fill("㊗️おめでとう");
+  await expect(name).toHaveValue("shukuomedetou");
 
   await name.fill("saikou");
   await downloadImage(page, "PNGをダウンロード", "saikou.png");
@@ -144,6 +146,8 @@ test("漢字の読みから名前を作り、手で直せる", async ({ page }) 
 test("漢字がなければ読みのモデルを読み込まない", async ({ page }) => {
   let requests = 0;
   page.on("request", (request) => { if (/yomi[^/]*\.bin/.test(request.url())) requests++; });
+  // 画面を開いた時点の読み込みも数えるため、監視を始めてから開き直す
+  await page.reload();
   const text = page.getByRole("textbox", { name: "テキスト", exact: true });
   await text.fill("りょうかい");
   await expect(page.getByRole("textbox", { name: "絵文字の名前", exact: true })).toHaveValue("ryoukai");
@@ -162,6 +166,7 @@ test("読みのモデルを読み込めないときは、名前を手で入れ�
 
   // 漢字の読みが分からないので名前を空にし、入力した文字のままで保存する
   await text.fill("確認中");
+  await expect(page.getByText("使える文字は英小文字、数字、_、-")).toBeVisible();
   await expect(name).toHaveValue("");
   await downloadImage(page, "PNGをダウンロード", "確認中.png");
 
@@ -174,6 +179,19 @@ test("読みのモデルを読み込めないときは、名前を手で入れ�
   await expect(name).toHaveValue("owari");
   await text.fill("確認中");
   await expect(name).toHaveValue("");
+
+  // 同じテキストを入れ直しても、読み込みをやり直し、その間は案内を出す
+  await text.fill("");
+  let resume = () => {};
+  const paused = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route(/yomi[^/]*\.bin/, async (route) => {
+    await paused;
+    await route.continue();
+  });
+  await text.fill("確認中");
+  await expect(page.getByText("漢字の読みを調べています", { exact: true })).toBeVisible();
+  resume();
+  await expect(name).toHaveValue("kakuninchuu");
 });
 
 test("2 コマを入力して GIF ファイルをダウンロードできる", async ({ page }) => {
