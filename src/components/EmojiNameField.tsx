@@ -7,14 +7,17 @@ interface EmojiNameFieldProps {
   fileName: string | null;
   /** 元のテキストが空なら案内を出さない */
   hasText: boolean;
+  /** 漢字の読みを調べる準備をしている間は true */
+  isLoading: boolean;
 }
 
 /** Slack に登録するときの絵文字名。ダウンロードするファイル名にも使う */
-function EmojiNameField({ value, onChange, fileName, hasText }: EmojiNameFieldProps) {
+function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: EmojiNameFieldProps) {
   const inputId = useId();
   const noteId = useId();
   let note = "";
   if (fileName) note = `ファイル名 ${fileName}`;
+  else if (isLoading) note = "漢字の読みを調べています";
   else if (hasText) note = "使える文字は英小文字、数字、_、-";
 
   return (
