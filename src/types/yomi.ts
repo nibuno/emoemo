@@ -21,6 +21,10 @@ export interface YomiHeader {
 }
 
 export interface YomiReader {
-  /** 漢字をカタカナの読みに置き換える。ほかの文字はそのまま残す。読めない漢字があれば null */
+  /**
+   * 漢字をカタカナの読みに置き換える。読めない漢字があれば null。
+   * 先に NFKC で文字を揃えるので、㊗ は「シュク」になり、全角の英数字は半角になる。
+   * かなはそのまま残すが、例外辞書の単語は送りがなもカタカナになる（言う → イウ）
+   */
   read: (text: string) => string | null;
 }

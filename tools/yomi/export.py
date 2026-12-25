@@ -17,7 +17,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from prepare import HAN, KANA_ONLY
-from samples import AFTER_FORM, symbol
+from samples import AFTER_FORM, RIGHT_PADDING, symbol
 from train import scores
 
 EXCEPTION_COUNT = 3  # 文章にこの回数以上出てきた単語だけ、間違いを例外辞書で直す
@@ -80,7 +80,7 @@ def main() -> None:
             best[surface] = (cost, reading, form)
     words = sorted(best)
     texts = [w + AFTER_FORM.get(best[w][2], [""])[0] for w in words]
-    length = max(map(len, texts))
+    length = max(map(len, texts)) + RIGHT_PADDING
     inputs = np.zeros((len(texts), length), np.int32)
     for row, text in enumerate(texts):
         inputs[row, : len(text)] = [ids.get(symbol(c), 1) for c in text]

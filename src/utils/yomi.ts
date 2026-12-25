@@ -15,6 +15,9 @@ const RIGHT_PADDING = [0, 0, 0];
 
 const HAN = /[\u3400-\u9fff々]/;
 
+/** 漢字の字形だけを変える、目に見えない文字（異体字セレクタ）。読みは変わらないので取り除く */
+const HAN_VARIATION = /(\p{Script=Han})[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]+/gu;
+
 interface Matrix {
   values: Float32Array;
   rows: number;
@@ -112,21 +115,21 @@ export function createYomiReader(data: ArrayBuffer): YomiReader {
   }
 
   /**
-   * index から始まる、いちばん長い例外の単語。1文字の単語は、単独で使われているときだけ選ぶ。
-   * 隣に漢字やひらがながあれば、別の言葉の一部かもしれない（食 と 食べる、様 と お疲れ様）
+   * index から始まる、いちばん長い例外の単語。単独で使われているときだけ選ぶ。
+   * 隣に漢字やひらがながあれば、別の言葉の一部かもしれない（食 と 食べる、大好 と 大好き、生も と 先生も）
    */
   function findException(chars: string[], index: number): string | null {
     for (let length = Math.min(longestException, chars.length - index); length > 0; length--) {
       const word = chars.slice(index, index + length).join("");
       if (!exceptions.has(word)) continue;
       const alone = ![chars[index - 1], chars[index + length]].some((char) => /[\u3400-\u9fff々ぁ-ゖ]/.test(char ?? ""));
-      if (length > 1 || alone) return word;
+      if (alone) return word;
     }
     return null;
   }
 
   function read(text: string): string | null {
-    const chars = Array.from(text.normalize("NFKC"));
+    const chars = Array.from(text.normalize("NFKC").replace(HAN_VARIATION, "$1"));
     if (!chars.some((char) => /\p{Script=Han}/u.test(char))) return chars.join("");
     const ids = chars.map((char) => symbolIds.get(toSymbol(char)) ?? 1);
     const hidden = hiddenLayers([...ids, ...RIGHT_PADDING]);
