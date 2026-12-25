@@ -16,6 +16,7 @@ python3 -m venv /tmp/yomi/venv
 元データを取得する。
 
 ```bash
+(
 cd /tmp/yomi
 base=http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20260428
 curl -O $base/small_lex.zip -O $base/core_lex.zip
@@ -24,6 +25,7 @@ curl -o rohan.txt https://raw.githubusercontent.com/mmorise/rohan4600/98082649e1
 curl -L -o wiki.parquet https://huggingface.co/datasets/wikimedia/wikipedia/resolve/b04c8d1ceb2f5cd4588862100d08de323dccfbaa/20231101.ja/train-00014-of-00015.parquet
 curl -L -o tatoeba.json https://huggingface.co/datasets/BackpropBuff/Tatoeba.en-ja/resolve/a22721d8be4c95b0255922552858a993cddac218/Tatoeba.en-ja.json
 python3 -c 'import json; print("\n".join(sorted({json.loads(l)["output"].strip() for l in open("tatoeba.json")})))' > tatoeba.txt
+)
 ```
 
 単語の分解、文章の解析、学習例の生成、学習、書き出しの順に進める。4コアの CPU で30分ほどかかり、GPU は使わない。
@@ -58,8 +60,8 @@ node tools/yomi/compare.mjs src/assets/yomi.bin tools/yomi/eval/test.tsv --error
 | データ | 使い方 | ライセンス |
 | --- | --- | --- |
 | [SudachiDict](https://github.com/WorksApplications/SudachiDict) 20260428 の small と core | 単語の読みと使われやすさ。例外辞書にもこの読みが入る | Apache-2.0（UniDic と NEologd の一部を含む） |
-| [Tatoeba](https://tatoeba.org/) の日本語文 | 話し言葉の頻度と文脈 | CC BY 2.0 |
-| [日本語版 Wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia) 2023年11月1日版の一部 | 頻度と文脈 | CC BY-SA |
+| [Tatoeba](https://tatoeba.org/) の日本語文 | 話し言葉の頻度と文脈 | CC BY 2.0 FR |
+| [日本語版 Wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia) 2023年11月1日版の一部 | 頻度と文脈 | CC BY-SA 3.0 と GFDL |
 | [ROHAN4600](https://github.com/mmorise/rohan4600) | ルビ付きの文 | CC0 |
 
 文章の読みは、形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs)（Apache-2.0）で付けた。文章そのものは `yomi.bin` に入れていない。

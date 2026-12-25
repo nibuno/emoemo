@@ -47,7 +47,7 @@ if (othersPath) {
   systems.chibi = (text) => JSON.parse(yomi.read(text.normalize("NFKC"))).reading;
 }
 
-const cases = readFileSync(casesPath, "utf8").trim().split("\n").map((line) => line.split("\t"));
+const cases = readFileSync(casesPath, "utf8").trim().split(/\r?\n/).map((line) => line.split("\t"));
 for (const [name, read] of Object.entries(systems)) {
   const begin = performance.now();
   const answers = cases.map(([text]) => toKatakana(read(text)));

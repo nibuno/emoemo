@@ -22,11 +22,12 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
 
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
+      {/* スマートフォン幅では、長いファイル名も読めるよう案内を次の行に置く。文言の有無で下がずれないよう1行ぶんの高さを保つ */}
+      <div className="mb-2 flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-baseline sm:justify-between">
         <label htmlFor={inputId} className="shrink-0 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">
           絵文字の名前
         </label>
-        <p id={noteId} className="truncate text-xs text-gray-500 dark:text-gray-400">
+        <p id={noteId} title={note} className="h-4 truncate text-xs text-gray-500 dark:text-gray-400">
           {note}
         </p>
       </div>
@@ -43,6 +44,10 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
           dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100
           focus:ring-2 focus:ring-gray-400 dark:focus:ring-gray-500 focus:border-transparent"
       />
+      {/* 案内は入力のたびに変わるので読み上げず、読み込みを始めたことだけを伝える */}
+      <p role="status" className="sr-only">
+        {isLoading ? "漢字の読みを調べて、絵文字の名前に入れます" : ""}
+      </p>
     </div>
   );
 }

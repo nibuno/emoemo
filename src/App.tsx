@@ -542,8 +542,8 @@ function App() {
         <div
           ref={columnRef}
           className={imageLayout
-            ? "lg:grid lg:self-stretch"
-            : "lg:grid lg:min-h-(--image-column-height) lg:sticky lg:top-8"}
+            ? "lg:grid lg:grid-cols-1 lg:self-stretch"
+            : "lg:grid lg:grid-cols-1 lg:min-h-(--image-column-height) lg:sticky lg:top-8"}
           style={imageColumnHeight === undefined
             ? undefined
             : { "--image-column-height": `${imageColumnHeight}px` } as React.CSSProperties}
