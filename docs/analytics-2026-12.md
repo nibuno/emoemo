@@ -184,6 +184,10 @@ DSN なし: main   35.43 kB │ gzip: 13.35 kB
 
 **ただし、エラーメッセージを捨てすぎると原因が分からなくなる。** `value` を操作名に固定すると「gif.render」とだけ出て、メモリ不足と不正なパレットが同じイシューに見える。エラークラス名（`RangeError` など）は入力テキストを含まないので残す価値がある。
 
+**2026-12-26 追記: ブラウザと OS の名前とメジャーバージョンを足した。** EMOEMO-2 は古いブラウザに `Object.hasOwn` がないために起きたが、ブラウザが分からず、Cloudflare Web Analytics の同時刻のアクセスと突き合わせるしかなかった。User-Agent の全文は端末の機種などを含むので送らず、`src/utils/browserInfo.ts` で決めた名前と数字だけを取り出す。
+
+同じ調査で、**`infer_ip: "never"` でも、Sentry が接続元から推定した国をイベントに記録している**と分かった（IP アドレス自体は空）。プライバシーポリシーに書き足した。
+
 ### 無料枠を超えたときどうなるか（2026-12-04 に確認）
 
 **課金されない。代わりにイベントが捨てられ、その月は通知が来なくなる。**
@@ -281,7 +285,7 @@ grep で分かるのは「何が外に出ていくか」だけ。次の3つは�
 | Cloudflare, Inc.（Workers + Workers AI） | `src/utils/autoStyle.ts` | **入力した文字**（200字まで）、IP アドレス |
 | Google LLC（Google Fonts） | `index.html` のフォント読み込み | **IP アドレス・ブラウザの種類** |
 | Google LLC（GA4） | #73 | 操作イベント4つ・Cookie |
-| Functional Software, Inc.（Sentry） | #74 | エラー情報・発生箇所 |
+| Functional Software, Inc.（Sentry） | #74 | エラー情報・発生箇所・ブラウザと OS の名前とメジャーバージョン。Sentry 側で推定した国 |
 
 | ブラウザ保存 | 根拠コード | 中身 |
 |---|---|---|

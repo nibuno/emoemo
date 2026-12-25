@@ -1,4 +1,5 @@
 import { captureException as captureSentryException, dedupeIntegration, init } from "@sentry/react";
+import { describeBrowser } from "./browserInfo";
 
 const operations = [
   "gif.render", "image.render", "image.encode",
@@ -82,6 +83,8 @@ export function initErrorReporter(): void {
         level: "error",
         environment,
         tags: { operation },
+        // 特定のブラウザだけで起きる不具合を見分けるため、名前とメジャーバージョンだけを送る。
+        contexts: { ...describeBrowser(navigator.userAgent) },
         debug_meta: image && { images: [{ type: "sourcemap", code_file: bundle, debug_id: image.debug_id }] },
         exception: {
           values: [{

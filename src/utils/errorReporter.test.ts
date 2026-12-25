@@ -43,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe("initErrorReporter", () => {
@@ -97,6 +98,9 @@ describe("beforeSend", () => {
   });
 
   it("送るイベントは許可した項目だけで組み立てる", async () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (Linux; Android 11; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.159 Mobile Safari/537.36",
+    });
     const beforeSend = await loadBeforeSend();
     const sent = await beforeSend(
       errorEvent({
@@ -133,6 +137,7 @@ describe("beforeSend", () => {
       level: "error",
       environment: "development",
       tags: { operation: "gif.render" },
+      contexts: { browser: { name: "Chrome", version: "92" }, os: { name: "Android", version: "11" } },
       debug_meta: undefined,
       exception: {
         values: [{
