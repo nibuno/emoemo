@@ -9,7 +9,14 @@ SudachiDict (https://github.com/WorksApplications/SudachiDict, version 20260428)
 Changes: entries were filtered, split into readings per character, and used to train a neural
 network. Words that the network misreads are stored with their readings.
 
-It was also trained on ROHAN4600 (https://github.com/mmorise/rohan4600), which is CC0.
+It was also trained on short pieces of the following texts, read by the Sudachi analyzer
+(https://github.com/WorksApplications/sudachi.rs, Apache License 2.0). The texts are not included.
+
+  Tatoeba sentences by the contributors of https://tatoeba.org/, CC BY 2.0
+  https://creativecommons.org/licenses/by/2.0/
+  Japanese Wikipedia (2023-11-01) by its contributors, CC BY-SA
+  https://ja.wikipedia.org/ https://creativecommons.org/licenses/by-sa/4.0/
+  ROHAN4600 (https://github.com/mmorise/rohan4600), CC0
 
 The legal notice of SudachiDict follows.
 

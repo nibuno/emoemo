@@ -113,13 +113,13 @@ export function createYomiReader(data: ArrayBuffer): YomiReader {
 
   /**
    * index から始まる、いちばん長い例外の単語。1文字の単語は、単独で使われているときだけ選ぶ。
-   * 隣が漢字なら熟語の一部で、後ろがひらがななら送りがなのある別の言葉（食 と 食べる）かもしれない
+   * 隣に漢字やひらがながあれば、別の言葉の一部かもしれない（食 と 食べる、様 と お疲れ様）
    */
   function findException(chars: string[], index: number): string | null {
     for (let length = Math.min(longestException, chars.length - index); length > 0; length--) {
       const word = chars.slice(index, index + length).join("");
       if (!exceptions.has(word)) continue;
-      const alone = !HAN.test(chars[index - 1] ?? "") && !/[\u3400-\u9fff々ぁ-ゖ]/.test(chars[index + length] ?? "");
+      const alone = ![chars[index - 1], chars[index + length]].some((char) => /[\u3400-\u9fff々ぁ-ゖ]/.test(char ?? ""));
       if (length > 1 || alone) return word;
     }
     return null;

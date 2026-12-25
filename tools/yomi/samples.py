@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from prepare import HAN, align
+from prepare import HAN, KANA_ONLY, align
 
 LENGTH = 14
 MAX_CANDIDATES = 24
@@ -82,6 +82,8 @@ class Sampler:
         """単語を1文字ずつの読みに分ける。分けられないときは、その読みを学習に使わない。"""
         if not HAN.search(surface):
             return [(c, "") for c in surface]
+        if not KANA_ONLY.match(reading):  # 解析器は、読めない漢字をそのまま返すことがある
+            return [(c, "?") for c in surface]
         if (surface, reading) not in self.aligned:
             self.aligned[surface, reading] = align(surface, reading, self.probs)
         path = self.aligned[surface, reading]

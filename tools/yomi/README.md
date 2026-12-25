@@ -6,7 +6,7 @@
 
 ## 作り直し方
 
-リポジトリの直下で実行する。学習データ（約35MB の zip）と中間ファイルは大きいので、リポジトリの外に置く。
+リポジトリの直下で実行する。学習データと中間ファイルは合わせて1GB を超えるので、リポジトリの外に置く。
 
 ```bash
 python3 -m venv /tmp/yomi/venv
@@ -21,15 +21,19 @@ base=http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/2026
 curl -O $base/small_lex.zip -O $base/core_lex.zip
 unzip small_lex.zip && unzip core_lex.zip
 curl -o rohan.txt https://raw.githubusercontent.com/mmorise/rohan4600/98082649e1e0d36e950fda1dbc862705acdee6f2/Rohan4600_transcript_utf8.txt
+curl -L -o wiki.parquet https://huggingface.co/datasets/wikimedia/wikipedia/resolve/b04c8d1ceb2f5cd4588862100d08de323dccfbaa/20231101.ja/train-00014-of-00015.parquet
+curl -L -o tatoeba.json https://huggingface.co/datasets/BackpropBuff/Tatoeba.en-ja/resolve/a22721d8be4c95b0255922552858a993cddac218/Tatoeba.en-ja.json
+python3 -c 'import json; print("\n".join(sorted({json.loads(l)["output"].strip() for l in open("tatoeba.json")})))' > tatoeba.txt
 ```
 
-分解、学習例の生成、学習、書き出しの順に進める。
+単語の分解、文章の解析、学習例の生成、学習、書き出しの順に進める。4コアの CPU で30分ほどかかり、GPU は使わない。
 
 ```bash
 py=/tmp/yomi/venv/bin/python
 $py tools/yomi/prepare.py /tmp/yomi /tmp/yomi/rohan.txt /tmp/yomi/work
-$py tools/yomi/samples.py /tmp/yomi/work 1600000
-$py tools/yomi/train.py /tmp/yomi/work @STEPS@
+$py tools/yomi/corpus.py /tmp/yomi/work /tmp/yomi/tatoeba.txt /tmp/yomi/wiki.parquet
+$py tools/yomi/samples.py /tmp/yomi/work 4800000
+$py tools/yomi/train.py /tmp/yomi/work 20000
 $py tools/yomi/export.py /tmp/yomi/work public/yomi.bin
 ```
 
@@ -54,6 +58,10 @@ node tools/yomi/compare.mjs public/yomi.bin tools/yomi/eval/test.tsv --errors
 | データ | 使い方 | ライセンス |
 | --- | --- | --- |
 | [SudachiDict](https://github.com/WorksApplications/SudachiDict) 20260428 の small と core | 単語の読みと使われやすさ。例外辞書にもこの読みが入る | Apache-2.0（UniDic と NEologd の一部を含む） |
+| [Tatoeba](https://tatoeba.org/) の日本語文 | 話し言葉の頻度と文脈 | CC BY 2.0 |
+| [日本語版 Wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia) 2023年11月1日版の一部 | 頻度と文脈 | CC BY-SA |
 | [ROHAN4600](https://github.com/mmorise/rohan4600) | ルビ付きの文 | CC0 |
+
+文章の読みは、形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs)（Apache-2.0）で付けた。文章そのものは `yomi.bin` に入れていない。
 
 `public/yomi.bin` には SudachiDict から作ったものが含まれるので、公開するときは [public/yomi-license.txt](../../public/yomi-license.txt) も一緒に置く。
