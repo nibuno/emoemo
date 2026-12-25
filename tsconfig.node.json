@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "src/utils/yomi.test.ts"]
+  "include": ["vite.config.ts", "src/utils/yomi.test.ts", "src/utils/yomiEvaluation.test.ts"]
 }
