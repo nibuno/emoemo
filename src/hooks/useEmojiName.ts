@@ -39,7 +39,8 @@ export function useEmojiName(text: string): SuggestedName {
       cancelled = true;
       setHasFailed(false);
     };
-  }, [hasKanji, reader, source]);
+    // 後ろのほうだけを直して source が変わらないときも、読み込みをやり直せるよう text で見る
+  }, [hasKanji, reader, text]);
 
   return useMemo(() => {
     const kana = hasKanji ? reader?.read(source) ?? null : source;
