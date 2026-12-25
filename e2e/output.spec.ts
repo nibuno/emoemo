@@ -127,15 +127,46 @@ test("PNG ファイルをダウンロードできる", async ({ page }) => {
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
 });
 
-test("絵文字の名前をファイル名にし、ローマ字にできない文字は手で入れられる", async ({ page }) => {
+test("漢字の読みから名前を作り、手で直せる", async ({ page }) => {
   const text = page.getByRole("textbox", { name: "テキスト", exact: true });
   const name = page.getByRole("textbox", { name: "絵文字の名前", exact: true });
 
+  await text.fill("確認中");
+  await expect(name).toHaveValue("kakuninchuu");
+  await downloadImage(page, "PNGをダウンロード", "kakuninchuu.png");
+  await text.fill("LGTMは最高");
+  await expect(name).toHaveValue("lgtmhasaikou");
+  await text.fill("㊗️おめでとう");
+  await expect(name).toHaveValue("shukuomedetou");
+
+  await name.fill("saikou");
+  await downloadImage(page, "PNGをダウンロード", "saikou.png");
+});
+
+test("漢字がなければ読みのモデルを読み込まない", async ({ page }) => {
+  let requests = 0;
+  page.on("request", (request) => { if (/yomi[^/]*\.bin/.test(request.url())) requests++; });
+  // 画面を開いた時点の読み込みも数えるため、監視を始めてから開き直す
+  await page.reload();
+  const text = page.getByRole("textbox", { name: "テキスト", exact: true });
+  await text.fill("りょうかい");
+  await expect(page.getByRole("textbox", { name: "絵文字の名前", exact: true })).toHaveValue("ryoukai");
+  expect(requests).toBe(0);
+  await text.fill("了解");
+  await expect.poll(() => requests).toBe(1);
+});
+
+test("読みのモデルを読み込めないときは、名前を手で入れられる", async ({ page }) => {
+  const text = page.getByRole("textbox", { name: "テキスト", exact: true });
+  const name = page.getByRole("textbox", { name: "絵文字の名前", exact: true });
+
+  await page.route(/yomi[^/]*\.bin/, (route) => route.abort());
   await text.fill("りょうかい");
   await expect(name).toHaveValue("ryoukai");
 
-  // 漢字は読めないので名前を空にし、入力した文字のままで保存する
+  // 漢字の読みが分からないので名前を空にし、入力した文字のままで保存する
   await text.fill("確認中");
+  await expect(page.getByText("使える文字は英小文字、数字、_、-")).toBeVisible();
   await expect(name).toHaveValue("");
   await downloadImage(page, "PNGをダウンロード", "確認中.png");
 
@@ -146,8 +177,24 @@ test("絵文字の名前をファイル名にし、ローマ字にできない�
   // テキストを変えたら、名前はテキストから作り直す。元のテキストに戻しても手で入れた名前は戻らない
   await text.fill("おわり");
   await expect(name).toHaveValue("owari");
+  const failed = page.waitForEvent("requestfailed", (request) => /yomi[^/]*\.bin/.test(request.url()));
   await text.fill("確認中");
+  await failed;
+  await expect(page.getByText("使える文字は英小文字、数字、_、-")).toBeVisible();
   await expect(name).toHaveValue("");
+
+  // 同じテキストを入れ直しても、読み込みをやり直し、その間は案内を出す
+  await text.fill("");
+  let resume = () => {};
+  const paused = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route(/yomi[^/]*\.bin/, async (route) => {
+    await paused;
+    await route.continue();
+  });
+  await text.fill("確認中");
+  await expect(page.getByText("漢字の読みを調べています", { exact: true })).toBeVisible();
+  resume();
+  await expect(name).toHaveValue("kakuninchuu");
 });
 
 test("2 コマを入力して GIF ファイルをダウンロードできる", async ({ page }) => {

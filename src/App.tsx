@@ -24,9 +24,10 @@ import { renderSavedEmoji } from "./utils/emojiImage";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
-import { emojiNameFromField, toEmojiName } from "./utils/emojiName";
+import { emojiNameFromField } from "./utils/emojiName";
 import { useMotionPreview } from "./hooks/useMotionPreview";
 import { MOTION_PRESETS, isMotionEffect, type MotionEffect } from "./utils/textMotions";
+import { useEmojiName } from "./hooks/useEmojiName";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
 import { useImageColumnHeight } from "./hooks/useImageColumnHeight";
@@ -364,7 +365,8 @@ function App() {
     setEditedNameSource(nameSource);
     setEditedName(null);
   }
-  const nameValue = (editedNameSource === nameSource ? editedName : null) ?? toEmojiName(nameSource) ?? "";
+  const suggestedName = useEmojiName(nameSource);
+  const nameValue = (editedNameSource === nameSource ? editedName : null) ?? suggestedName.name;
   const emojiName = emojiNameFromField(nameValue);
   const fileExtension = mode === "image" ? "png" : "gif";
   const fileName = safeFileName(emojiName ?? nameSource, fileExtension);
@@ -520,6 +522,7 @@ function App() {
             onChange={setEditedName}
             fileName={emojiName && nameSource.trim() ? fileName : null}
             hasText={Boolean(nameSource.trim())}
+            isLoading={suggestedName.isLoading}
           />
         </Section>
 
