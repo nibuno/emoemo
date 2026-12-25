@@ -155,6 +155,8 @@ GDPR 3条2項の適用には**ターゲティング**が必要で、EDPB ガイ�
 
 `@sentry/react` を入れる。軽量構成（`tracesSampleRate: 0`、Session Replay なし、`sendDefaultPii: false`）。
 
+2026-12-25 追記: Sentry 11 で `sendDefaultPii` が廃止され、`dataCollection` に置き換わった。**何も指定しないと、IP アドレスの補完を含めて収集する側が既定になる。** プライバシーポリシーの「IP アドレスなどを自動で付け足さない設定」を守るため、`userInfo: false` などを明示している。
+
 ### #48 の B案（自前で emoemo-proxy に送る）を却下した理由
 
 一度は B案が有力になった。**Sentry の Slack 連携が有料プラン（Team・$26/月あたり）**という情報が出たため、「Slack 通知を取るなら自前のほうが筋が良い」という流れになった。

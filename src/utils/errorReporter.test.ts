@@ -59,6 +59,20 @@ describe("initErrorReporter", () => {
     initErrorReporter();
     expect(vi.mocked(init).mock.calls[0]?.[0]?.dsn).toBe("https://examplePublicKey@o0.ingest.sentry.io/0");
   });
+
+  // プライバシーポリシーの「IP アドレスなどを自動で付け足さない設定」を守る。
+  // Sentry 11 では、指定を消すと既定で収集する側に倒れる。
+  it("IP アドレスや通信の内容を自動で集めない設定で初期化する", async () => {
+    const { initErrorReporter } = await import("./errorReporter");
+    initErrorReporter();
+    expect(vi.mocked(init).mock.calls[0]?.[0]?.dataCollection).toEqual({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    });
+  });
 });
 
 describe("beforeSend", () => {

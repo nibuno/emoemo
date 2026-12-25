@@ -46,7 +46,15 @@ export function initErrorReporter(): void {
     dsn,
     environment,
     tracesSampleRate: 0,
-    sendDefaultPii: false,
+    // Sentry 11 は指定しない項目を既定で収集するため、ブラウザで集め得るものを明示的に止める。
+    // userInfo を切ると、Sentry 側で接続元の IP アドレスを利用者情報として補うことも止まる。
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    },
     defaultIntegrations: false,
     // 同じエラーが連続しても1件にまとめる。無料枠は5,000件/月で、
     // 枠を使い切るとその月は新しいエラーを受け取れなくなるため。
