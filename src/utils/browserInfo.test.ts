@@ -19,6 +19,20 @@ describe("describeBrowser", () => {
     // iPhone の Chrome は中身が Safari なので、iOS のバージョンも要る
     ["iPhone の Chrome", `${iPhone} CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1`,
       { name: "Chrome", version: "120" }, { name: "iOS", version: "15" }],
+    // Safari 26 以降は OS が 18 に固定される
+    ["iOS 26 の Safari", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+      { name: "Safari", version: "26" }, { name: "iOS" }],
+    ["iOS 18 の Safari", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+      { name: "Safari", version: "18" }, { name: "iOS", version: "18" }],
+    // 固定されるのは Safari だけで、ほかのブラウザは実際のバージョンを名乗る
+    ["iOS 18 の Chrome", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.0.0 Mobile/15E148 Safari/604.1",
+      { name: "Chrome", version: "143" }, { name: "iOS", version: "18" }],
+    ["OS が固定された Android の Chrome", `Mozilla/5.0 (Linux; Android 10; K) ${chromeLike} Chrome/143.0.0.0 Mobile Safari/537.36`,
+      { name: "Chrome", version: "143" }, { name: "Android" }],
+    ["本物の Android 10", `Mozilla/5.0 (Linux; Android 10; Pixel 3) ${chromeLike} Chrome/90.0.4430.91 Mobile Safari/537.36`,
+      { name: "Chrome", version: "90" }, { name: "Android", version: "10" }],
+    ["Android のアプリ内ブラウザ", `Mozilla/5.0 (Linux; Android 10; K; wv) ${chromeLike} Version/4.0 Chrome/125.0.0.0 Mobile Safari/537.36`,
+      { name: "Android WebView", version: "125" }, { name: "Android" }],
     ["Android の Firefox", "Mozilla/5.0 (Android 11; Mobile; rv:91.0) Gecko/91.0 Firefox/91.0",
       { name: "Firefox", version: "91" }, { name: "Android", version: "11" }],
   ])("%s", (_, userAgent, browser, os) => {

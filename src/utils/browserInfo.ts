@@ -18,14 +18,22 @@ const browserRules: readonly Rule[] = [
   ["Samsung Internet", /\bSamsungBrowser\/(\d{1,3})/],
   ["Firefox", /\b(?:Firefox|FxiOS)\/(\d{1,3})/],
   ["Headless Chrome", /\bHeadlessChrome\/(\d{1,3})/],
+  // アプリ内ブラウザ。Chrome とは別に起きる不具合があるので分ける。
+  ["Android WebView", /; wv\).* Chrome\/(\d{1,3})/],
   ["Chrome", /\b(?:Chrome|CriOS)\/(\d{1,3})/],
   ["Safari", /\bVersion\/(\d{1,3})\S* (?:Mobile\/\S+ )?Safari\//],
 ];
 
-// Windows と macOS は User-Agent のバージョンが固定されていて実際と合わないため、名前だけにする。
+// User-Agent の OS のバージョンには、実際と関係なく固定された値がある。
+// 誤った手がかりになるので、固定値かもしれないものは名前だけにする。
+// - Windows と macOS は常に固定
+// - Android は、新しい Chrome では機種名が K になり、バージョンは 10 に固定
+// - iOS は、26 以降の Safari だけ 18 に固定。Safari 自身のバージョンと食い違うので見分けられる
 const osRules: readonly Rule[] = [
-  ["iOS", /\b(?:iPhone|iPad|iPod)\b.*? OS (\d{1,3})_/],
-  ["Android", /\bAndroid (\d{1,3})/],
+  ["iOS", /\b(?:iPhone|iPad|iPod)\b.*? OS (?!18_.* Version\/(?!18\b))(\d{1,3})_/],
+  ["iOS", /\b(?:iPhone|iPad|iPod)\b/],
+  ["Android", /\bAndroid (?!10; K\b)(\d{1,3})/],
+  ["Android", /\bAndroid\b/],
   ["Windows", /\bWindows NT\b/],
   ["macOS", /\bMac OS X\b/],
   ["ChromeOS", /\bCrOS\b/],
