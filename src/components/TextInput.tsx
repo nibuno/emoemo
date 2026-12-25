@@ -33,6 +33,7 @@ function TextInput({
           <label htmlFor={textId} className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
             テキスト
           </label>
+          {/* PC 幅では、右カラム（完成形・名前・ダウンロード）と下端が揃う高さまで広げる */}
           <textarea
             id={textId}
             value={text}
@@ -42,7 +43,7 @@ function TextInput({
             className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white text-gray-900
               dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100
               focus:ring-2 focus:ring-gray-400 dark:focus:ring-gray-500 focus:border-transparent
-              resize-none"
+              resize-none lg:h-36"
           />
           {children}
         </>

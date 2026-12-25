@@ -516,14 +516,6 @@ function App() {
               />
             )}
           </TextInput>
-
-          <EmojiNameField
-            value={nameValue}
-            onChange={setEditedName}
-            fileName={emojiName && nameSource.trim() ? fileName : null}
-            hasText={Boolean(nameSource.trim())}
-            isLoading={suggestedName.isLoading}
-          />
         </Section>
 
         <Section label="ととのえる">
@@ -572,18 +564,27 @@ function App() {
             backgroundColor={backgroundColor}
           />
 
-          <div className="relative mt-auto flex flex-col items-center gap-1">
-            <DownloadButton
-              key={mode}
-              mode={mode === "image" ? "image" : "gif"}
-              textColor={textColor}
-              canDownload={canDownload}
-              isDownloading={isDownloading}
-              onDownload={handleDownload}
+          <div className="mt-auto flex flex-col gap-3">
+            <EmojiNameField
+              value={nameValue}
+              onChange={setEditedName}
+              fileName={emojiName && nameSource.trim() ? fileName : null}
+              hasText={Boolean(nameSource.trim())}
+              isLoading={suggestedName.isLoading}
             />
-            {downloadError && (
-              <p className="text-xs text-red-600 dark:text-red-400">{downloadError}</p>
-            )}
+            <div className="relative flex flex-col items-center gap-1">
+              <DownloadButton
+                key={mode}
+                mode={mode === "image" ? "image" : "gif"}
+                textColor={textColor}
+                canDownload={canDownload}
+                isDownloading={isDownloading}
+                onDownload={handleDownload}
+              />
+              {downloadError && (
+                <p className="text-xs text-red-600 dark:text-red-400">{downloadError}</p>
+              )}
+            </div>
           </div>
         </Section>
         </div>

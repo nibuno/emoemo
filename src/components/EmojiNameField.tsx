@@ -18,13 +18,18 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
   let note = "";
   if (fileName) note = `ファイル名 ${fileName}`;
   else if (isLoading) note = "漢字の読みを調べています";
-  else if (hasText) note = "使える文字は英小文字、数字、_、-";
+  else if (hasText) note = "英小文字・数字・_・- のみ";
 
   return (
     <div>
-      <label htmlFor={inputId} className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 select-none">
-        絵文字の名前
-      </label>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <label htmlFor={inputId} className="shrink-0 text-sm font-bold text-gray-700 dark:text-gray-300 select-none">
+          絵文字の名前
+        </label>
+        <p id={noteId} className="truncate text-xs text-gray-500 dark:text-gray-400">
+          {note}
+        </p>
+      </div>
       <input
         id={inputId}
         value={value}
@@ -38,10 +43,6 @@ function EmojiNameField({ value, onChange, fileName, hasText, isLoading }: Emoji
           dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100
           focus:ring-2 focus:ring-gray-400 dark:focus:ring-gray-500 focus:border-transparent"
       />
-      {/* 文言の有無や長さで下がずれないよう、常に1行ぶんの高さにする */}
-      <p id={noteId} className="mt-1 h-4 truncate text-xs text-gray-500 dark:text-gray-400">
-        {note}
-      </p>
     </div>
   );
 }
