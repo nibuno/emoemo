@@ -13,6 +13,7 @@ import MainPreview from "./components/MainPreview";
 import GifControls, { type TempoOption } from "./components/GifControls";
 import ModeSwitcher, { type CreationMode } from "./components/ModeSwitcher";
 import DownloadButton from "./components/DownloadButton";
+import EmojiNameField from "./components/EmojiNameField";
 import EmojiRain from "./components/EmojiRain";
 import { trackEvent } from "./utils/analytics";
 import { loadRenderFont } from "./utils/loadRenderFont";
@@ -23,6 +24,7 @@ import { renderSavedEmoji } from "./utils/emojiImage";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
+import { emojiNameFromField, toEmojiName } from "./utils/emojiName";
 import { useMotionPreview } from "./hooks/useMotionPreview";
 import { MOTION_PRESETS, isMotionEffect, type MotionEffect } from "./utils/textMotions";
 import { useAutoStyle } from "./hooks/useAutoStyle";
@@ -353,6 +355,20 @@ function App() {
     }
   }, [frames, selectedFrameIndex]);
 
+  // コマ送りは1コマ目の文字から名前を作る
+  const nameSource = mode === "gif" ? frames[0]?.text ?? "" : text;
+  // 手で直した名前。元にしたテキストが変わったら捨てて、テキストから作り直す
+  const [editedName, setEditedName] = useState<string | null>(null);
+  const [editedNameSource, setEditedNameSource] = useState(nameSource);
+  if (editedNameSource !== nameSource) {
+    setEditedNameSource(nameSource);
+    setEditedName(null);
+  }
+  const nameValue = (editedNameSource === nameSource ? editedName : null) ?? toEmojiName(nameSource) ?? "";
+  const emojiName = emojiNameFromField(nameValue);
+  const fileExtension = mode === "image" ? "png" : "gif";
+  const fileName = safeFileName(emojiName ?? nameSource, fileExtension);
+
   const canDownload = mode === "gif"
     ? frames.length >= 2 && frames.every((frame) => Boolean(frame.text.trim()))
     : Boolean(text.trim());
@@ -368,7 +384,7 @@ function App() {
         const blob = motionPreview?.blob ?? await renderAnimatedGif({
           motion: mode, frame, backgroundColor, size: CANVAS_SIZE,
         });
-        downloadBlob(blob, safeFileName(text, "gif"));
+        downloadBlob(blob, fileName);
         trackEvent("download_motion_gif", { background, motion: mode });
         addEmojiToHistory({ kind: mode, frame, background });
         return true;
@@ -385,7 +401,7 @@ function App() {
           backgroundColor,
           size: CANVAS_SIZE,
         });
-        downloadBlob(blob, safeFileName(frames[0].text, "gif"));
+        downloadBlob(blob, fileName);
         trackEvent("download_gif", {
           background,
           frame_count: frames.length,
@@ -418,7 +434,7 @@ function App() {
       });
 
       const blob = await canvasToBlob(canvas);
-      downloadBlob(blob, safeFileName(text, "png"));
+      downloadBlob(blob, fileName);
       trackEvent("download_png", {
         background,
         color_index: COLOR_OPTIONS.findIndex((color) => color.value === textColor),
@@ -434,7 +450,7 @@ function App() {
     } finally {
       setIsDownloading(false);
     }
-  }, [background, backgroundColor, motionPreview, canDownload, frames, isDownloading, mode, selectedFontIndex, selectedFrame, tempoIndex, text, textColor]);
+  }, [background, backgroundColor, motionPreview, canDownload, fileName, frames, isDownloading, mode, selectedFontIndex, selectedFrame, tempoIndex, text, textColor]);
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
@@ -498,6 +514,13 @@ function App() {
               />
             )}
           </TextInput>
+
+          <EmojiNameField
+            value={nameValue}
+            onChange={setEditedName}
+            fileName={emojiName && nameSource.trim() ? fileName : null}
+            hasText={Boolean(nameSource.trim())}
+          />
         </Section>
 
         <Section label="ととのえる">
