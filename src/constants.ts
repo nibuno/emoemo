@@ -12,7 +12,7 @@ export const BACKGROUND_COLORS = {
 } satisfies Record<BackgroundMode, string | null>;
 
 export function isBackgroundMode(value: unknown): value is BackgroundMode {
-  return typeof value === "string" && Object.hasOwn(BACKGROUND_COLORS, value);
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(BACKGROUND_COLORS, value);
 }
 
 // 絵文字は Slack のライト(#ffffff)とダーク(#1A1D21)の両方に載るので、
