@@ -15,6 +15,7 @@ import numpy as np
 from prepare import HAN, KANA_ONLY, align
 
 LENGTH = 14
+RIGHT_PADDING = 3  # 右端の「文字列の外」。いちばん長い例にも入るよう、LENGTH とは別に足す（yomi.ts と揃える）
 MAX_CANDIDATES = 24
 MIN_COUNT = 12  # これより少ない文字と読みは覚えさせない
 TEMPERATURE = 2500  # 辞書のコストを出やすさに変える温度。大きいほど珍しい単語も学ぶ
@@ -151,8 +152,9 @@ def main() -> None:
     }
     readings = sorted({r for found in candidates.values() for r in found})
 
-    inputs = np.zeros((len(pieces), LENGTH), np.int16)
-    targets = np.full((len(pieces), LENGTH), -1, np.int8)
+    width = LENGTH + RIGHT_PADDING
+    inputs = np.zeros((len(pieces), width), np.int16)
+    targets = np.full((len(pieces), width), -1, np.int8)
     for row, piece in enumerate(pieces):
         for column, (char, reading) in enumerate(piece):
             key = symbol(char)

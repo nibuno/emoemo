@@ -17,7 +17,7 @@
 | テスト用 | 明日 | ashita | asu |
 | テスト用 | 昼飯 | hirumeshi | chuuhan |
 | テスト用 | 朝会 | asakai | choukai |
-| テスト用 | 満員御礼 | manninnonrei | manninnorei |
+| テスト用 | 満員御礼 | manninnonrei | manningorei |
 | テスト用 | 神回 | kamikai | shinkai |
 | テスト用 | 神対応 | kamitaiou | shintaiou |
 | テスト用 | 闇深い | yamifukai | yamibukai |

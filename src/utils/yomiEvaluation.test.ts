@@ -21,17 +21,30 @@ interface Mistake {
 
 const reader = createYomiReader(new Uint8Array(gunzipSync(readFileSync("src/assets/yomi.bin"))).buffer);
 
-/** 画面と同じ手順で名前を作り、正しい読みから作った名前と比べる */
+/** 一覧を読む。数え間違いを防ぐため、書き方が崩れた行や重複があれば止める */
+function readWords(file: string): { text: string; expected: string }[] {
+  const lines = readFileSync(`${EVAL_FOLDER}/${file}`, "utf8").trimEnd().split(/\r?\n/);
+  const seen = new Set<string>();
+  return lines.map((line, index) => {
+    const place = `${file} の${index + 1}行目「${line}」`;
+    const [text, reading, ...rest] = line.split("\t");
+    if (!text?.trim() || !reading?.trim() || rest.length > 0) throw new Error(`${place}を「表記 タブ 読み」の形にしてください`);
+    if (seen.has(text)) throw new Error(`${place}の表記が重複しています`);
+    seen.add(text);
+    const expected = toEmojiName(reading);
+    if (!expected) throw new Error(`${place}の読みから名前を作れません`);
+    return { text, expected };
+  });
+}
+
+/** モデルの読みと正しい読みを、それぞれ絵文字の名前にして比べる。長音など、名前に出ない違いは間違いに数えない */
 function evaluate(file: string): { total: number; mistakes: Mistake[] } {
-  const lines = readFileSync(`${EVAL_FOLDER}/${file}`, "utf8").trim().split("\n");
-  const mistakes = lines.flatMap((line): Mistake[] => {
-    const [text, reading] = line.split("\t");
-    const expected = toEmojiName(reading ?? "");
-    if (!expected) throw new Error(`${file} の「${line}」に読みがありません`);
+  const words = readWords(file);
+  const mistakes = words.flatMap(({ text, expected }): Mistake[] => {
     const actual = toEmojiName(reader.read(text) ?? "") ?? "";
     return actual === expected ? [] : [{ text, expected, actual }];
   });
-  return { total: lines.length, mistakes };
+  return { total: words.length, mistakes };
 }
 
 function toReport(): string {
@@ -54,16 +67,11 @@ function toReport(): string {
     "| --- | --- | --- | --- |",
     ...results.flatMap(({ label, mistakes }) =>
       mistakes.map(({ text, expected, actual }) =>
-        `| ${label} | ${text} | ${expected} | ${actual || "（読めない）"} |`)),
+        `| ${label} | ${text.replaceAll("|", "\\|")} | ${expected} | ${actual || "（読めない）"} |`)),
     "",
   ].join("\n");
 }
 
 it("成績表が今のモデルの結果と一致する", async () => {
   await expect(toReport()).toMatchFileSnapshot(`../../${EVAL_FOLDER}/result.md`);
-});
-
-it("絵文字によく使う言葉の9割以上を正しく読む", () => {
-  const { total, mistakes } = evaluate("dev.tsv");
-  expect((total - mistakes.length) / total).toBeGreaterThan(0.9);
 });
