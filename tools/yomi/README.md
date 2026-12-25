@@ -39,9 +39,21 @@ $py tools/yomi/train.py /tmp/yomi/work 20000
 $py tools/yomi/export.py /tmp/yomi/work src/assets/yomi.bin
 ```
 
-## 採点
+## 成績表
 
-`eval/dev.tsv` は設計や設定を決めるときに見る60語、`eval/test.tsv` は学習の前に決めて最後に1度だけ使う240語。
+[eval/result.md](./eval/result.md) に、今のモデルの正解率と、間違えた言葉の一覧がある。モデルが推定した読みと正しい読みを、それぞれ絵文字の名前に変えて比べている。長音のように名前に出ない違いは、間違いに数えない。読みそのものの一致は `src/utils/yomi.test.ts` が `dev.tsv` で確かめる。
+
+`npm test` が毎回採点し直し、成績表と違えば失敗する。CI でも動くので、モデルや読み方のコードを変えて結果が変わると必ず気づける。変わってよいときは、成績表を更新してコミットする。どの言葉が直り、どの言葉が新しく間違いになったかは、PR の差分で分かる。
+
+```bash
+npx vitest run src/utils/yomiEvaluation.test.ts -u
+```
+
+使っていて変な読みを見つけたら、`eval/reported.tsv` に `神曲<タブ>かみきょく` のように1行足し、上のコマンドで成績表に加える。間違いを集めた一覧なので正解率は低くて当たり前で、どれだけ直せたかを見る。
+
+## ほかのモデルとの比較
+
+`eval/dev.tsv` は設計や設定を決めるときに見る60語、`eval/test.tsv` は学習の前に決めて最後に1度だけ使う240語として用意した。`test.tsv` は結果を見て不具合を直したので、今は初めて見る言葉での実力を測れない。モデルを作り直して実力を測るときは、学習の前に新しい言葉の一覧を用意する。
 
 ```bash
 node tools/yomi/compare.mjs src/assets/yomi.bin tools/yomi/eval/test.tsv --errors
