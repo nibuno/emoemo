@@ -72,7 +72,7 @@ node tools/yomi/compare.mjs src/assets/yomi.bin tools/yomi/eval/test.tsv --error
 | データ | 使い方 | ライセンス |
 | --- | --- | --- |
 | [SudachiDict](https://github.com/WorksApplications/SudachiDict) 20260428 の small と core | 単語の読みと使われやすさ。例外辞書にもこの読みが入る | Apache-2.0（UniDic と NEologd の一部を含む） |
-| [Tatoeba](https://tatoeba.org/) の日本語文 | 話し言葉の頻度と文脈 | CC BY 2.0 FR |
+| [Tatoeba](https://tatoeba.org/) の日本語文 | 話し言葉の頻度と文脈 | 原文は CC BY 2.0 FR（取得先のデータセットの表示は MIT） |
 | [日本語版 Wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia) 2023年11月1日版の一部 | 頻度と文脈 | CC BY-SA 3.0 と GFDL |
 | [ROHAN4600](https://github.com/mmorise/rohan4600) | ルビ付きの文 | CC0 |
 

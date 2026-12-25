@@ -18,6 +18,9 @@ const HAN = /[\u3400-\u9fff々]/;
 /** 漢字の字形だけを変える、目に見えない文字（異体字セレクタ）。読みは変わらないので取り除く */
 const HAN_VARIATION = /(\p{Script=Han})[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]+/gu;
 
+/** 単語のすぐ後ろに付いても、単語の切れ目だとみなせる文字。主に助詞と「です」「だ」の頭 */
+const AFTER_WORD = /[はがをにでとのもへやだねよな]/;
+
 interface Matrix {
   values: Float32Array;
   rows: number;
@@ -114,16 +117,28 @@ export function createYomiReader(data: ArrayBuffer): YomiReader {
     return best;
   }
 
+  /** モデルに読みの候補がない漢字。例外辞書を使わなければ読めない */
+  function isUnreadable(char: string): boolean {
+    return HAN.test(char) && !header.choices[symbolIds.get(char) ?? 1]?.length;
+  }
+
   /**
-   * index から始まる、いちばん長い例外の単語。単独で使われているときだけ選ぶ。
-   * 隣に漢字やひらがながあれば、別の言葉の一部かもしれない（食 と 食べる、大好 と 大好き、生も と 先生も）
+   * 例外の単語を、前後の文字から見て使ってよいか。
+   * 隣に漢字や送りがながあれば、別の言葉の一部かもしれない（食 と 食べる、大好 と 大好き、生も と 先生も）
    */
+  function canUseException(word: string[], before = "", after = ""): boolean {
+    if (word.length === 1) return !/[\u3400-\u9fff々ぁ-ゖ]/.test(before + after);
+    // 「堂々」のような繰り返しは、長い言葉の中でも読みが変わりにくい
+    if (word.at(-1) === "々" || word.some(isUnreadable)) return true;
+    const next = /[ァ-ヶ]/.test(after) ? toSymbol(after) : after; // 送りがなはカタカナのこともある（大好キ）
+    return !HAN.test(before + next) && (!/[ぁ-ゖ]/.test(next) || AFTER_WORD.test(next));
+  }
+
+  /** index から始まる、いちばん長い例外の単語 */
   function findException(chars: string[], index: number): string | null {
     for (let length = Math.min(longestException, chars.length - index); length > 0; length--) {
-      const word = chars.slice(index, index + length).join("");
-      if (!exceptions.has(word)) continue;
-      const alone = ![chars[index - 1], chars[index + length]].some((char) => /[\u3400-\u9fff々ぁ-ゖ]/.test(char ?? ""));
-      if (alone) return word;
+      const word = chars.slice(index, index + length);
+      if (exceptions.has(word.join("")) && canUseException(word, chars[index - 1], chars[index + length])) return word.join("");
     }
     return null;
   }
