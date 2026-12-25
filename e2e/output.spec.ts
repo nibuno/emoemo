@@ -177,7 +177,10 @@ test("読みのモデルを読み込めないときは、名前を手で入れ�
   // テキストを変えたら、名前はテキストから作り直す。元のテキストに戻しても手で入れた名前は戻らない
   await text.fill("おわり");
   await expect(name).toHaveValue("owari");
+  const failed = page.waitForEvent("requestfailed", (request) => /yomi[^/]*\.bin/.test(request.url()));
   await text.fill("確認中");
+  await failed;
+  await expect(page.getByText("使える文字は英小文字、数字、_、-")).toBeVisible();
   await expect(name).toHaveValue("");
 
   // 同じテキストを入れ直しても、読み込みをやり直し、その間は案内を出す
