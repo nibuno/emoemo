@@ -96,7 +96,7 @@ export const MOTION_PRESETS: Record<MotionEffect, MotionPreset> = {
 };
 
 export function isMotionEffect(value: unknown): value is MotionEffect {
-  return typeof value === "string" && Object.hasOwn(MOTION_PRESETS, value);
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(MOTION_PRESETS, value);
 }
 
 /** 中心座標と描画寸法は、出力画像の一辺を 1 とする。GIF とプレビューで共用する。 */
