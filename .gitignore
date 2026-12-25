@@ -36,3 +36,6 @@ dist-ssr
 # Playwright test output
 test-results/
 playwright-report/
+
+# Python (tools/yomi)
+__pycache__/
