@@ -23,7 +23,7 @@ const reader = createYomiReader(new Uint8Array(gunzipSync(readFileSync("src/asse
 
 /** 一覧を読む。数え間違いを防ぐため、書き方が崩れた行や重複があれば止める */
 function readWords(file: string): { text: string; expected: string }[] {
-  const lines = readFileSync(`${EVAL_FOLDER}/${file}`, "utf8").trimEnd().split(/\r?\n/);
+  const lines = readFileSync(`${EVAL_FOLDER}/${file}`, "utf8").replace(/\r?\n$/, "").split(/\r?\n/);
   const seen = new Set<string>();
   return lines.map((line, index) => {
     const place = `${file} の${index + 1}行目「${line}」`;
