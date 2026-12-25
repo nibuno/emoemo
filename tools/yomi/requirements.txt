@@ -1,2 +1,5 @@
 jax==0.12.2
-numpy
+numpy==2.5.5
+pyarrow
+SudachiPy
+SudachiDict-core==20261015

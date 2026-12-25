@@ -135,7 +135,7 @@ def main() -> None:
     print("aligned", len(aligned))
     output.mkdir(parents=True, exist_ok=True)
     with open(output / "aligned.pkl", "wb") as file:
-        pickle.dump({"dictionary": dictionary, "aligned": aligned, "sentences": sentences}, file)
+        pickle.dump({"dictionary": dictionary, "aligned": aligned, "sentences": sentences, "probs": probs}, file)
 
 
 if __name__ == "__main__":

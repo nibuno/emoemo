@@ -1,5 +1,5 @@
 /** 学習した重み1つぶん。int8 の値に、行か列ごとの倍率 scale を掛けると元の値に戻る */
-export interface YomiArray {
+interface YomiArray {
   name: string;
   shape: [rows: number, columns: number];
   /** scale が行ごと（0）か列ごと（1）か */

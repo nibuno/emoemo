@@ -9,6 +9,7 @@ import gzip
 import json
 import pickle
 import sys
+from collections import Counter
 from pathlib import Path
 
 import jax
@@ -19,7 +20,7 @@ from prepare import HAN
 from samples import AFTER_FORM, symbol
 from train import scores
 
-EXCEPTION_COST = 9500  # これよりよく使われる単語だけ、間違いを例外辞書で直す
+EXCEPTION_COUNT = 3  # 文章にこの回数以上出てきた単語だけ、間違いを例外辞書で直す
 WEIGHTS = ["embedding", "conv1", "conv2", "conv3", "project", "reading"]
 
 
@@ -55,17 +56,21 @@ def main() -> None:
     for i, c in enumerate(choices):
         rounded_prior[i, : len(c)] = prior_values[at : at + len(c)] * prior_scale
         at += len(c)
-    params = {**{k: saved[k] for k in ("bias1", "bias2", "bias3")}, **rounded, "prior": rounded_prior}
+    biases = {k: saved[k] for k in ("bias1", "bias2", "bias3")}
+    params = jax.tree.map(jnp.asarray, {**biases, **rounded, "prior": rounded_prior})
 
     # よく使う単語を1つずつ読ませ、間違えたものだけを例外にする
     ids = {s: i for i, s in enumerate(vocabulary)}
     data = pickle.loads((folder / "aligned.pkl").read_bytes())
+    counts: Counter = Counter()
+    for (surface, _), n in pickle.loads((folder / "corpus.pkl").read_bytes())["counts"].items():
+        counts[surface] += n
     best: dict[str, tuple[int, str, str]] = {}
     for (surface, reading, pos, form), cost in data["dictionary"].items():
         if "接" in pos.split("-")[0] or "助数詞" in pos:
             continue
         cost += 2000 if "固有名詞" in pos else 0
-        if cost <= EXCEPTION_COST and (surface not in best or cost < best[surface][0]):
+        if counts[surface] >= EXCEPTION_COUNT and (surface not in best or cost < best[surface][0]):
             best[surface] = (cost, reading, form)
     words = sorted(best)
     texts = [w + AFTER_FORM.get(best[w][2], [""])[0] for w in words]
@@ -76,6 +81,8 @@ def main() -> None:
     run = jax.jit(lambda x: scores(params, x, jnp.asarray(table)).argmax(-1))
     picked = np.concatenate([np.asarray(run(inputs[i : i + 4096])) for i in range(0, len(inputs), 4096)])
 
+    # 「仕上」は「仕上がり」の一部でもある。送りがなの付く単語の頭になる例外は、そちらを壊すので使わない
+    stems = {word[:end] for word in counts for end in range(2, len(word)) if "ぁ" <= word[end] <= "ゖ"}
     exceptions: dict[str, str] = {}
     for row, word in enumerate(words):
         guess = ""
@@ -85,9 +92,9 @@ def main() -> None:
             else:
                 found = candidates.get(char, [])
                 guess += found[picked[row, column]] if found else "?"
-        if guess != best[word][1]:
+        if guess != best[word][1] and (len(word) == 1 or word not in stems):
             exceptions[word] = best[word][1]
-    print(f"common words {len(words)}, model alone {1 - len(exceptions) / len(words):.4f}, exceptions {len(exceptions)}")
+    print(f"common words {len(words)}, exceptions {len(exceptions)}")
 
     header = {
         "symbols": vocabulary,

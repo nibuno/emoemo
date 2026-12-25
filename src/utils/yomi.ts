@@ -7,6 +7,12 @@ import type { YomiHeader, YomiReader } from "../types/yomi";
  * 2. 残りの漢字は、前後3文字を見る小さな畳み込みネットワークが、候補から読みを選ぶ
  */
 
+/**
+ * 学習のとき、文の右側は「文字列の外」（番号 0）で埋めている。同じ条件にするため右端に足す数。
+ * 幅3の畳み込みを3層重ねると3文字先まで見えるので、3つあれば足りる
+ */
+const RIGHT_PADDING = [0, 0, 0];
+
 const HAN = /[\u3400-\u9fff々]/;
 
 interface Matrix {
@@ -105,13 +111,16 @@ export function createYomiReader(data: ArrayBuffer): YomiReader {
     return best;
   }
 
-  /** index から始まる、いちばん長い例外の単語。1文字の単語は、隣が漢字なら熟語の一部なので使わない */
+  /**
+   * index から始まる、いちばん長い例外の単語。1文字の単語は、単独で使われているときだけ選ぶ。
+   * 隣が漢字なら熟語の一部で、後ろがひらがななら送りがなのある別の言葉（食 と 食べる）かもしれない
+   */
   function findException(chars: string[], index: number): string | null {
     for (let length = Math.min(longestException, chars.length - index); length > 0; length--) {
       const word = chars.slice(index, index + length).join("");
       if (!exceptions.has(word)) continue;
-      const besideHan = HAN.test(chars[index - 1] ?? "") || HAN.test(chars[index + length] ?? "");
-      if (length > 1 || !besideHan) return word;
+      const alone = !HAN.test(chars[index - 1] ?? "") && !/[\u3400-\u9fff々ぁ-ゖ]/.test(chars[index + length] ?? "");
+      if (length > 1 || alone) return word;
     }
     return null;
   }
@@ -120,7 +129,7 @@ export function createYomiReader(data: ArrayBuffer): YomiReader {
     const chars = Array.from(text.normalize("NFKC"));
     if (!chars.some((char) => /\p{Script=Han}/u.test(char))) return chars.join("");
     const ids = chars.map((char) => symbolIds.get(toSymbol(char)) ?? 1);
-    const hidden = hiddenLayers(ids);
+    const hidden = hiddenLayers([...ids, ...RIGHT_PADDING]);
     let result = "";
     for (let index = 0; index < chars.length;) {
       const word = findException(chars, index);

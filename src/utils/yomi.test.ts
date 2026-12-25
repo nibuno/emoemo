@@ -21,6 +21,10 @@ function accuracy(file: string): number {
 const reader = createYomiReader(loadModel());
 
 describe("createYomiReader", () => {
+  it("絵文字によく使う言葉の9割以上を正しく読む", () => {
+    expect(accuracy("dev.tsv")).toBeGreaterThan(0.9);
+  });
+
   it.each([
     ["漢字をカタカナの読みにする", "確認中", "カクニンチュウ"],
     ["送りがなはそのまま残す", "助かる", "タスかる"],

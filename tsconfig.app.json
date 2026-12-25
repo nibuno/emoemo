@@ -24,5 +24,7 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  // ファイルを読む Node.js のテスト。ブラウザ用のコードに Node.js の型を混ぜないため tsconfig.node.json で見る
+  "include": ["src"],
+  "exclude": ["src/utils/yomi.test.ts"]
 }
