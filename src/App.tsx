@@ -1,4 +1,4 @@
-import { useState, useReducer, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useReducer, useCallback, useEffect, useMemo } from "react";
 import "./App.css";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
@@ -16,100 +16,33 @@ import DownloadButton from "./components/DownloadButton";
 import EmojiNameField from "./components/EmojiNameField";
 import EmojiRain from "./components/EmojiRain";
 import { createEditorState, editorReducer } from "./editor/editorReducer";
-import { toDownloadEmoji, toEmojiFrame, toRainEmoji } from "./editor/emoji";
+import { toDownloadEmoji, toEmojiFrame } from "./editor/emoji";
 import { trackEvent } from "./utils/analytics";
-import { renderSavedEmoji } from "./utils/emojiImage";
-import { emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
 import { emojiNameFromField } from "./utils/emojiName";
+import { MOTION_PRESETS, isMotionEffect } from "./utils/textMotions";
+import { useEmojiRain } from "./hooks/useEmojiRain";
+import { useLogoAnimation } from "./hooks/useLogoAnimation";
 import { useDownload } from "./hooks/useDownload";
 import { useMotionPreview } from "./hooks/useMotionPreview";
-import { MOTION_PRESETS, isMotionEffect } from "./utils/textMotions";
 import { useEmojiName } from "./hooks/useEmojiName";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
 import { useImageColumnHeight } from "./hooks/useImageColumnHeight";
-import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, TEMPO_OPTIONS } from "./constants";
+import { BACKGROUND_COLORS, COLOR_OPTIONS, FONTS, TEMPO_OPTIONS } from "./constants";
 import type { BackgroundMode } from "./types";
-import type { CreationMode, SavedEmoji } from "./types/emoji";
-import type { EmojiDrop } from "./types/emojiRain";
-
-const LOGO_ANIMATIONS: [Keyframe[], KeyframeAnimationOptions][] = [
-  [
-    [{ transform: 'scale(1)' }, { transform: 'scale(0.88)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }],
-    { duration: 250, easing: 'ease-in-out' },
-  ],
-  [
-    [{ transform: 'rotate(0)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }],
-    { duration: 400, easing: 'ease-in-out' },
-  ],
-  [
-    [{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }],
-    { duration: 400, easing: 'ease-in-out' },
-  ],
-  [
-    [{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(360deg) scale(1.05)' }, { transform: 'rotate(360deg) scale(1)' }],
-    { duration: 500, easing: 'ease-in-out' },
-  ],
-];
-
-const RAPID_CLICK_INTERVAL_MS = 400;
-const RAPID_CLICKS_FOR_RAIN = 5;
-const RAIN_DROP_COUNT = 40;
-const MAX_RAIN_DROPS = 200;
-const MAX_RAIN_KINDS = 10;
-const SAMPLE_EMOJI_TEXT = "emo\nemo";
-
-function randomBetween(min: number, max: number): number {
-  return min + Math.random() * (max - min);
-}
-
-function pickRandom<T>(items: readonly T[]): T {
-  return items[Math.floor(Math.random() * items.length)];
-}
-
-function shuffle<T>(items: readonly T[]): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-function createSampleEmojis(): SavedEmoji[] {
-  return COLOR_OPTIONS.map((color) => ({
-    kind: "image",
-    frame: {
-      text: SAMPLE_EMOJI_TEXT,
-      fontFamily: pickRandom(FONTS).value,
-      textColor: color.value,
-    },
-  }));
-}
-
-function createEmojiDrops(startId: number, sources: string[]): EmojiDrop[] {
-  return Array.from({ length: RAIN_DROP_COUNT }, (_, i) => ({
-    id: startId + i,
-    src: pickRandom(sources),
-    left: randomBetween(0, 100),
-    size: randomBetween(32, 64),
-    duration: randomBetween(2000, 3500),
-    delay: randomBetween(0, 1500),
-    drift: randomBetween(-80, 80),
-    spin: randomBetween(-360, 360),
-  }));
-}
+import type { CreationMode } from "./types/emoji";
 
 function App() {
   const [editor, dispatch] = useReducer(editorReducer, null, () => createEditorState(loadBackground()));
   const { mode: creationMode, motion, frames, selectedIndex: selectedFrameIndex, tempoIndex, background } = editor;
   const mode = creationMode === "sequence" ? "gif" : creationMode === "motion" ? motion : "image";
-  const { columnRef, imageColumnHeight, imageLayout } = useImageColumnHeight(creationMode === "text");
   const backgroundColor = BACKGROUND_COLORS[background];
   const selectedFrame = frames[selectedFrameIndex];
   const { text, textColor, fontIndex: selectedFontIndex } = selectedFrame;
+
+  const { columnRef, imageColumnHeight, imageLayout } = useImageColumnHeight(creationMode === "text");
   const gifPlayback = useGifPlayback(mode === "gif" ? frames.length : 1, TEMPO_OPTIONS[tempoIndex].delay);
   const shownFrame = mode === "gif" ? frames[gifPlayback.currentIndex] ?? selectedFrame : selectedFrame;
   const previewFrame = useMemo(() => toEmojiFrame(shownFrame), [shownFrame]);
@@ -121,6 +54,7 @@ function App() {
     () => (mode === "gif" ? frames : [example ? { ...selectedFrame, text: example } : selectedFrame]),
     [frames, mode, selectedFrame, example],
   );
+
   const {
     suggest,
     error: autoStyleError,
@@ -131,83 +65,6 @@ function App() {
   useEffect(() => {
     clearAutoStyleMessage();
   }, [selectedFrameIndex, text, clearAutoStyleMessage]);
-  const logoRef = useRef<HTMLButtonElement>(null);
-  const animIndexRef = useRef(0);
-  const clickCountRef = useRef(0);
-  const rapidClickCountRef = useRef(0);
-  const lastClickTimeRef = useRef(0);
-  const nextDropIdRef = useRef(0);
-  const [emojiDrops, setEmojiDrops] = useState<EmojiDrop[]>([]);
-
-  // いま作っている絵文字 + ダウンロード履歴から最大10種類。どちらも無ければサンプル
-  const createRainSources = useCallback(async (): Promise<string[]> => {
-    const current = toRainEmoji(editor);
-    const currentKey = current ? emojiKey(current) : null;
-    const history = shuffle(loadEmojiHistory().filter((saved) => emojiKey(saved) !== currentKey));
-    const picked = (current ? [current, ...history] : history).slice(0, MAX_RAIN_KINDS);
-    const emojis = picked.length > 0 ? picked : createSampleEmojis();
-    // 一部の描画に失敗しても、描けたものだけで降らせる
-    const results = await Promise.allSettled(emojis.map((emoji) => renderSavedEmoji(emoji, CANVAS_SIZE)));
-    return results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
-  }, [editor]);
-
-  const startEmojiRain = useCallback(async () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const sources = await createRainSources();
-    if (sources.length === 0) return;
-    const newDrops = createEmojiDrops(nextDropIdRef.current, sources);
-    nextDropIdRef.current += newDrops.length;
-    setEmojiDrops((current) => [...current, ...newDrops].slice(-MAX_RAIN_DROPS));
-  }, [createRainSources]);
-
-  const handleEmojiDropEnd = useCallback((id: number) => {
-    setEmojiDrops((current) => current.filter((drop) => drop.id !== id));
-  }, []);
-
-  const playEscapeAnimation = useCallback(() => {
-    const el = logoRef.current;
-    if (!el) return;
-    // 画面外にすっ飛んでいって、しれっと戻ってくる
-    const angle = Math.random() * Math.PI * 2;
-    const distance = Math.max(window.innerWidth, window.innerHeight);
-    const tx = Math.cos(angle) * distance;
-    const ty = Math.sin(angle) * distance;
-    el.animate(
-      [
-        { transform: 'translate(0, 0) rotate(0) scale(1)', opacity: 1 },
-        { transform: `translate(${tx}px, ${ty}px) rotate(720deg) scale(0.1)`, opacity: 0, offset: 0.4 },
-        { transform: `translate(${tx}px, ${ty}px) rotate(720deg) scale(0)`, opacity: 0, offset: 0.6 },
-        { transform: 'translate(0, -20px) rotate(0) scale(1.1)', opacity: 1, offset: 0.85 },
-        { transform: 'translate(0, 0) rotate(0) scale(1)', opacity: 1 },
-      ],
-      { duration: 1500, easing: 'ease-in-out' }
-    );
-  }, []);
-
-  const handleLogoClick = useCallback(() => {
-    // 素早く5連打で絵文字の雨
-    const now = performance.now();
-    rapidClickCountRef.current = now - lastClickTimeRef.current < RAPID_CLICK_INTERVAL_MS
-      ? rapidClickCountRef.current + 1
-      : 1;
-    lastClickTimeRef.current = now;
-    if (rapidClickCountRef.current >= RAPID_CLICKS_FOR_RAIN) {
-      rapidClickCountRef.current = 0;
-      void startEmojiRain();
-    }
-
-    // 通算10回ごとに発動
-    clickCountRef.current++;
-    if (clickCountRef.current >= 10) {
-      clickCountRef.current = 0;
-      playEscapeAnimation();
-      return;
-    }
-
-    const [keyframes, options] = LOGO_ANIMATIONS[animIndexRef.current % LOGO_ANIMATIONS.length];
-    animIndexRef.current++;
-    logoRef.current?.animate(keyframes, options);
-  }, [playEscapeAnimation, startEmojiRain]);
 
   const handleSurprise = useCallback(async () => {
     if (!text.trim()) return;
@@ -277,6 +134,9 @@ function App() {
     selectedFontIndex,
     motionPreviewBlob: motionPreview?.blob,
   });
+
+  const { emojiDrops, startEmojiRain, handleEmojiDropEnd } = useEmojiRain(editor);
+  const { logoRef, handleLogoClick } = useLogoAnimation(startEmojiRain);
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
