@@ -320,10 +320,11 @@ function App() {
   }, [handleFrameTextChange, selectedFrameIndex]);
 
   const handleColorChange = useCallback((nextColor: string) => {
+    if (autoStyleStatus === "loading") resetAutoStyle();
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex ? { ...frame, textColor: nextColor } : frame
     )));
-  }, [selectedFrameIndex]);
+  }, [autoStyleStatus, resetAutoStyle, selectedFrameIndex]);
 
   const handleBackgroundChange = useCallback((nextBackground: BackgroundMode) => {
     setBackground(nextBackground);
@@ -331,12 +332,13 @@ function App() {
   }, []);
 
   const handleFontSelect = useCallback((nextFontIndex: number) => {
+    if (autoStyleStatus === "loading") resetAutoStyle();
     if (nextFontIndex === selectedFontIndex) return;
     trackEvent("font_changed", { font_index: nextFontIndex });
     setFrames((current) => current.map((frame, index) => (
       index === selectedFrameIndex ? { ...frame, fontIndex: nextFontIndex } : frame
     )));
-  }, [selectedFontIndex, selectedFrameIndex]);
+  }, [autoStyleStatus, resetAutoStyle, selectedFontIndex, selectedFrameIndex]);
 
   const handleAddFrame = useCallback(() => {
     if (frames.length >= MAX_GIF_FRAMES) return;
@@ -347,6 +349,7 @@ function App() {
 
   const handleDeleteFrame = useCallback((index: number) => {
     if (frames.length <= 2) return;
+    if (autoStyleStatus === "loading") resetAutoStyle();
     const next = frames.filter((_, frameIndex) => frameIndex !== index);
     setFrames(next);
     if (selectedFrameIndex === index) {
@@ -354,7 +357,7 @@ function App() {
     } else if (selectedFrameIndex > index) {
       setSelectedFrameIndex(selectedFrameIndex - 1);
     }
-  }, [frames, selectedFrameIndex]);
+  }, [autoStyleStatus, resetAutoStyle, frames, selectedFrameIndex]);
 
   // コマ送りは1コマ目の文字から名前を作る
   const nameSource = mode === "gif" ? frames[0]?.text ?? "" : text;
