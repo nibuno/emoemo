@@ -66,4 +66,4 @@ src/
 
 ## 補足
 
-TypeScript 学習を兼ねた個人プロジェクトです。Issue は歓迎しますが、PR は事前にご相談ください。AI エージェント向けの開発ガイドラインは [CLAUDE.md](./CLAUDE.md) を参照。
+TypeScript 学習を兼ねた個人プロジェクトです。Issue は歓迎しますが、PR は事前にご相談ください。AI エージェント向けの開発ガイドラインは [AGENTS.md](./AGENTS.md) を参照。
