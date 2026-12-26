@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./emojiHistory";
-import type { SavedEmoji } from "../types/emojiRain";
+import type { SavedEmoji } from "../types/emoji";
 
 const frame = { text: "えも", fontFamily: "'Noto Sans JP'", textColor: "#000000" };
 const image: SavedEmoji = { kind: "image", frame, background: "white" };

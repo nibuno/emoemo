@@ -1,6 +1,5 @@
 import Segmented, { type SegmentedOption } from "./Segmented";
-
-export type CreationMode = "text" | "sequence" | "motion";
+import type { CreationMode } from "../types/emoji";
 
 interface ModeSwitcherProps {
   mode: CreationMode;

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import Button from "./Button";
 import Segmented, { type SegmentedOption } from "./Segmented";
 
-export interface TempoOption {
+interface TempoOption {
   label: string;
   delay: number;
 }

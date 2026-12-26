@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { usePreviewCanvas } from "../hooks/usePreviewCanvas";
-import type { SavedEmojiFrame } from "../types/emojiRain";
+import type { EmojiFrame } from "../types/emoji";
 import { MOTION_PRESETS, type MotionEffect } from "../utils/textMotions";
 import Button from "./Button";
 
@@ -16,7 +16,7 @@ const OPTIONS = [
 ] as const;
 
 interface ThumbnailProps {
-  frame: SavedEmojiFrame;
+  frame: EmojiFrame;
   backgroundColor: string | null;
 }
 
