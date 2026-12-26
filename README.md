@@ -12,14 +12,14 @@ Slack / Discord 向けのカスタム絵文字をブラウザで作れる、か�
 - 「コマ送り」で複数の言葉を順番に表示する GIF を作成
 - 「動く文字」を開くと8種類の作例を表示。テキストを入力すると自分の言葉で見比べられ、選んだ動きを Slack のライト・ダーク両方でプレビューして GIF で保存
 - 複数フォント・カラーのプレビューを並べて比較しながら選択
-- 「おまかせ」ボタンで入力テキストに合うフォントと色を AI が提案。「動く文字」では動きも一緒に選択
+- 「AIにおまかせ」ボタンで入力テキストに合うフォントと色を AI が提案。「動く文字」では動きも一緒に選択
 - 入力した文字から絵文字の名前（`確認中` → `kakuninchuu`）を作り、ファイル名に使う。漢字の読みは[自作の小さなモデル](./docs/yomi-2026-12.md)がブラウザ内で推定する（[データの出典とライセンス](./public/yomi-license.txt)）
-- ブラウザ内で完結（「おまかせ」実行時のみ外部エンドポイントにテキストを送信）
+- ブラウザ内で完結（「AIにおまかせ」実行時のみ外部エンドポイントにテキストを送信）
 
 ## 技術スタック
 
 - フロントエンド: React + TypeScript + Vite + Tailwind CSS（Canvas API で描画）
-- 「おまかせ」バックエンド: [emoemo-proxy](https://github.com/nibuno/emoemo-proxy)（Cloudflare Workers + Workers AI）
+- 「AIにおまかせ」バックエンド: [emoemo-proxy](https://github.com/nibuno/emoemo-proxy)（Cloudflare Workers + Workers AI）
 
 ## 開発
 
@@ -33,7 +33,7 @@ npm run preview
 
 ## 環境変数
 
-`VITE_AUTO_STYLE_ENDPOINT` に emoemo-proxy の URL を設定する。未設定の場合は「おまかせ」ボタンのみエラーになり、他の機能は通常どおり動作する。
+`VITE_AUTO_STYLE_ENDPOINT` に emoemo-proxy の URL を設定する。未設定の場合は「AIにおまかせ」ボタンのみエラーになり、他の機能は通常どおり動作する。
 
 ```sh
 cp .env.example .env.local
