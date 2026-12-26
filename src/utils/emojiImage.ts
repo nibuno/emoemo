@@ -8,11 +8,26 @@ import type { SavedEmoji } from "../types/emoji";
 /** 絵文字を描き、PNG の data URL で返す */
 export async function renderEmojiDataUrl(options: EmojiImageOptions): Promise<string> {
   try {
-    return await drawEmoji(options);
+    const canvas = await drawEmoji(options);
+    return canvas.toDataURL("image/png");
   } catch (error) {
     captureException(error, "image.render");
     throw error;
   }
+}
+
+/** 保存時の失敗は呼び出し元で download.png として報告する。 */
+export async function renderEmojiPngBlob(options: EmojiImageOptions): Promise<Blob> {
+  const canvas = await drawEmoji(options);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error("PNGを作れませんでした"));
+      }
+    }, "image/png");
+  });
 }
 
 async function drawEmoji({
@@ -21,7 +36,7 @@ async function drawEmoji({
   textColor,
   backgroundColor = null,
   size,
-}: EmojiImageOptions): Promise<string> {
+}: EmojiImageOptions): Promise<HTMLCanvasElement> {
   const displayFont = await loadRenderFont(fontFamily, size, text);
 
   const canvas = document.createElement("canvas");
@@ -38,7 +53,7 @@ async function drawEmoji({
     canvasWidth: size,
     canvasHeight: size,
   });
-  return canvas.toDataURL("image/png");
+  return canvas;
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {

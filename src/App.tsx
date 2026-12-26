@@ -18,15 +18,12 @@ import EmojiRain from "./components/EmojiRain";
 import { createEditorState, editorReducer } from "./editor/editorReducer";
 import { toDownloadEmoji, toEmojiFrame, toRainEmoji } from "./editor/emoji";
 import { trackEvent } from "./utils/analytics";
-import { loadRenderFont } from "./utils/loadRenderFont";
-import { renderTextToCanvas } from "./utils/textRenderer";
-import { captureException } from "./utils/errorReporter";
-import { renderAnimatedGif } from "./utils/gifRenderer";
 import { renderSavedEmoji } from "./utils/emojiImage";
-import { addEmojiToHistory, emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
+import { emojiKey, loadEmojiHistory } from "./utils/emojiHistory";
 import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
 import { emojiNameFromField } from "./utils/emojiName";
+import { useDownload } from "./hooks/useDownload";
 import { useMotionPreview } from "./hooks/useMotionPreview";
 import { MOTION_PRESETS, isMotionEffect } from "./utils/textMotions";
 import { useEmojiName } from "./hooks/useEmojiName";
@@ -105,37 +102,12 @@ function createEmojiDrops(startId: number, sources: string[]): EmojiDrop[] {
   }));
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) {
-        resolve(blob);
-      } else {
-        reject(new Error("PNGを作れませんでした"));
-      }
-    }, "image/png");
-  });
-}
-
-function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // click() の直後に revoke すると、ダウンロードが始まる前に URL が無効になって
-  // 失敗するブラウザがある。解放はイベントループを1周させてから行う。
-  setTimeout(() => { URL.revokeObjectURL(url); }, 0);
-}
-
 function App() {
   const [editor, dispatch] = useReducer(editorReducer, null, () => createEditorState(loadBackground()));
   const { mode: creationMode, motion, frames, selectedIndex: selectedFrameIndex, tempoIndex, background } = editor;
   const mode = creationMode === "sequence" ? "gif" : creationMode === "motion" ? motion : "image";
   const { columnRef, imageColumnHeight, imageLayout } = useImageColumnHeight(creationMode === "text");
   const backgroundColor = BACKGROUND_COLORS[background];
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
   const selectedFrame = frames[selectedFrameIndex];
   const { text, textColor, fontIndex: selectedFontIndex } = selectedFrame;
   const gifPlayback = useGifPlayback(mode === "gif" ? frames.length : 1, TEMPO_OPTIONS[tempoIndex].delay);
@@ -299,77 +271,12 @@ function App() {
   const fileName = safeFileName(emojiName ?? nameSource, fileExtension);
 
   const downloadEmoji = useMemo(() => toDownloadEmoji(editor), [editor]);
-
-  const handleDownload = useCallback(async () => {
-    if (!downloadEmoji || isDownloading) return false;
-    setIsDownloading(true);
-    setDownloadError(null);
-
-    try {
-      if (downloadEmoji.kind === "gif") {
-        const { frames, frameDelay } = downloadEmoji;
-        const blob = await renderAnimatedGif({
-          frames,
-          frameDelay,
-          backgroundColor,
-          size: CANVAS_SIZE,
-        });
-        downloadBlob(blob, fileName);
-        trackEvent("download_gif", {
-          background,
-          frame_count: frames.length,
-          frame_delay: frameDelay,
-        });
-        addEmojiToHistory(downloadEmoji);
-        return true;
-      }
-
-      if (isMotionEffect(downloadEmoji.kind)) {
-        const blob = motionPreview?.blob ?? await renderAnimatedGif({
-          motion: downloadEmoji.kind, frame: downloadEmoji.frame, backgroundColor, size: CANVAS_SIZE,
-        });
-        downloadBlob(blob, fileName);
-        trackEvent("download_motion_gif", { background, motion: downloadEmoji.kind });
-        addEmojiToHistory(downloadEmoji);
-        return true;
-      }
-
-      const { text, fontFamily, textColor } = downloadEmoji.frame;
-      const displayFont = await loadRenderFont(fontFamily, CANVAS_SIZE, text);
-
-      const canvas = document.createElement("canvas");
-      canvas.width = CANVAS_SIZE;
-      canvas.height = CANVAS_SIZE;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvasを初期化できませんでした");
-
-      renderTextToCanvas(ctx, {
-        lines: text.split("\n"),
-        fontFamily: displayFont,
-        textColor,
-        backgroundColor,
-        canvasWidth: CANVAS_SIZE,
-        canvasHeight: CANVAS_SIZE,
-      });
-
-      const blob = await canvasToBlob(canvas);
-      downloadBlob(blob, fileName);
-      trackEvent("download_png", {
-        background,
-        color_index: COLOR_OPTIONS.findIndex((color) => color.value === textColor),
-        font_index: selectedFontIndex,
-      });
-      addEmojiToHistory(downloadEmoji);
-      return true;
-    } catch (err) {
-      captureException(err, downloadEmoji.kind === "image" ? "download.png" : "download.gif");
-      setDownloadError("ダウンロードできませんでした。もう一度試してね");
-      console.error(err);
-      return false;
-    } finally {
-      setIsDownloading(false);
-    }
-  }, [background, backgroundColor, motionPreview, downloadEmoji, fileName, isDownloading, selectedFontIndex]);
+  const { handleDownload, isDownloading, downloadError } = useDownload({
+    emoji: downloadEmoji,
+    fileName,
+    selectedFontIndex,
+    motionPreviewBlob: motionPreview?.blob,
+  });
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
