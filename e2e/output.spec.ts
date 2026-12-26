@@ -543,7 +543,7 @@ test("動く文字のおまかせは色・フォント・動きを一緒に適�
   }));
   await page.getByRole("button", { name: "動く文字", exact: true }).click();
   await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("ありがとう");
-  await page.getByRole("button", { name: /おまかせ/ }).click();
+  await page.getByRole("button", { name: "AIにおまかせ" }).click();
   for (const name of ["緑", "丸ゴシック", "ぺこり"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
   }

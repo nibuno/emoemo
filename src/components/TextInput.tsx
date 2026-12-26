@@ -65,7 +65,7 @@ function TextInput({
             考え中...
           </>
         ) : (
-          <>🎲 おまかせ</>
+          <>🎲 AIにおまかせ</>
         )}
       </Button>
       {surpriseError && (
