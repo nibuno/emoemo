@@ -1,11 +1,11 @@
 import { isMotionEffect } from "./textMotions";
 import { isBackgroundMode } from "../constants";
-import type { SavedEmoji, SavedEmojiFrame } from "../types/emojiRain";
+import type { SavedEmoji, EmojiFrame } from "../types/emoji";
 
 const STORAGE_KEY = "emoemo:emoji-history";
 const MAX_EMOJI_HISTORY = 30;
 
-function isSavedEmojiFrame(value: unknown): value is SavedEmojiFrame {
+function isEmojiFrame(value: unknown): value is EmojiFrame {
   return typeof value === "object" && value !== null
     && "text" in value && typeof value.text === "string"
     && "fontFamily" in value && typeof value.fontFamily === "string"
@@ -16,11 +16,11 @@ function isSavedEmoji(value: unknown): value is SavedEmoji {
   if (typeof value !== "object" || value === null || !("kind" in value)) return false;
   if ("background" in value && !isBackgroundMode(value.background)) return false;
   if (value.kind === "image" || isMotionEffect(value.kind)) {
-    return "frame" in value && isSavedEmojiFrame(value.frame);
+    return "frame" in value && isEmojiFrame(value.frame);
   }
   if (value.kind === "gif") {
     return "frames" in value && Array.isArray(value.frames)
-      && value.frames.length >= 2 && value.frames.every(isSavedEmojiFrame)
+      && value.frames.length >= 2 && value.frames.every(isEmojiFrame)
       && "frameDelay" in value && typeof value.frameDelay === "number";
   }
   return false;

@@ -1,4 +1,4 @@
-import type { SavedEmojiFrame } from "../types/emojiRain";
+import type { EmojiFrame } from "../types/emoji";
 import { layoutMotion, type MotionEffect } from "./textMotions";
 import { renderTextToCanvas } from "./textRenderer";
 
@@ -6,7 +6,7 @@ import { renderTextToCanvas } from "./textRenderer";
 export function createMotionRenderer(
   ctx: CanvasRenderingContext2D,
   motion: MotionEffect,
-  frame: SavedEmojiFrame,
+  frame: EmojiFrame,
   background: string | null,
 ) {
   const size = ctx.canvas.width;

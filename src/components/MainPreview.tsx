@@ -1,9 +1,9 @@
 import { usePreviewCanvas } from "../hooks/usePreviewCanvas";
-import type { SavedEmojiFrame } from "../types/emojiRain";
+import type { EmojiFrame } from "../types/emoji";
 import type { MotionEffect } from "../utils/textMotions";
 
 interface MainPreviewProps {
-  frame: SavedEmojiFrame;
+  frame: EmojiFrame;
   motion?: MotionEffect;
   playing?: boolean;
   label?: string;

@@ -10,11 +10,12 @@ import PreviewGrid from "./components/PreviewGrid";
 import ThemePreview from "./components/ThemePreview";
 import GifFrames from "./components/GifFrames";
 import MainPreview from "./components/MainPreview";
-import GifControls, { type TempoOption } from "./components/GifControls";
-import ModeSwitcher, { type CreationMode } from "./components/ModeSwitcher";
+import GifControls from "./components/GifControls";
+import ModeSwitcher from "./components/ModeSwitcher";
 import DownloadButton from "./components/DownloadButton";
 import EmojiNameField from "./components/EmojiNameField";
 import EmojiRain from "./components/EmojiRain";
+import { toDownloadEmoji, toEmojiFrame, toRainEmoji } from "./editor/emoji";
 import { trackEvent } from "./utils/analytics";
 import { loadRenderFont } from "./utils/loadRenderFont";
 import { renderTextToCanvas } from "./utils/textRenderer";
@@ -31,21 +32,18 @@ import { useEmojiName } from "./hooks/useEmojiName";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
 import { useImageColumnHeight } from "./hooks/useImageColumnHeight";
-import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, MAX_GIF_FRAMES } from "./constants";
+import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, MAX_GIF_FRAMES, TEMPO_OPTIONS } from "./constants";
 import type { BackgroundMode } from "./types";
 import type { GifFrame } from "./types/gif";
-import type { EmojiDrop, SavedEmoji, SavedEmojiFrame } from "./types/emojiRain";
+import type { EditorState } from "./types/editor";
+import type { CreationMode, SavedEmoji } from "./types/emoji";
+import type { EmojiDrop } from "./types/emojiRain";
 
 const DEFAULT_GIF_FRAME: GifFrame = {
   text: "",
   textColor: "#000000",
   fontIndex: 0,
 };
-const TEMPO_OPTIONS: readonly TempoOption[] = [
-  { label: "はやい", delay: 450 },
-  { label: "ふつう", delay: 1000 },
-  { label: "ゆっくり", delay: 1500 },
-];
 
 const LOGO_ANIMATIONS: [Keyframe[], KeyframeAnimationOptions][] = [
   [
@@ -88,31 +86,6 @@ function shuffle<T>(items: readonly T[]): T[] {
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
-}
-
-function toSavedFrame(frame: GifFrame): SavedEmojiFrame {
-  return {
-    text: frame.text,
-    fontFamily: FONTS[frame.fontIndex].value,
-    textColor: frame.textColor,
-  };
-}
-
-/** いま作っている絵文字。テキストが空なら null */
-function toSavedEmoji(
-  mode: "image" | MotionEffect | "gif",
-  frames: GifFrame[],
-  selectedFrame: GifFrame,
-  frameDelay: number,
-  background: BackgroundMode,
-): SavedEmoji | null {
-  const filledFrames = frames.filter((frame) => frame.text.trim());
-  if (mode === "gif" && filledFrames.length >= 2) {
-    return { kind: "gif", frames: filledFrames.map(toSavedFrame), frameDelay, background };
-  }
-  const frame = mode === "gif" ? filledFrames[0] : selectedFrame;
-  if (!frame?.text.trim()) return null;
-  return { kind: isMotionEffect(mode) ? mode : "image", frame: toSavedFrame(frame), background };
 }
 
 function createSampleEmojis(): SavedEmoji[] {
@@ -174,11 +147,19 @@ function App() {
   const [tempoIndex, setTempoIndex] = useState(1);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const editor = useMemo<EditorState>(() => ({
+    mode: creationMode,
+    motion,
+    frames,
+    selectedIndex: selectedFrameIndex,
+    tempoIndex,
+    background,
+  }), [creationMode, motion, frames, selectedFrameIndex, tempoIndex, background]);
   const selectedFrame = frames[selectedFrameIndex] ?? frames[0] ?? DEFAULT_GIF_FRAME;
   const { text, textColor, fontIndex: selectedFontIndex } = selectedFrame;
   const gifPlayback = useGifPlayback(mode === "gif" ? frames.length : 1, TEMPO_OPTIONS[tempoIndex].delay);
   const shownFrame = mode === "gif" ? frames[gifPlayback.currentIndex] ?? selectedFrame : selectedFrame;
-  const previewFrame = useMemo(() => toSavedFrame(shownFrame), [shownFrame]);
+  const previewFrame = useMemo(() => toEmojiFrame(shownFrame), [shownFrame]);
   const example = isMotionEffect(mode) && !text.trim() ? MOTION_PRESETS[mode].example : null;
   const displayFrame = useMemo(() => example ? { ...previewFrame, text: example } : previewFrame, [previewFrame, example]);
   const motionPreview = useMotionPreview(isMotionEffect(mode) ? mode : null, displayFrame, backgroundColor);
@@ -208,7 +189,7 @@ function App() {
 
   // いま作っている絵文字 + ダウンロード履歴から最大10種類。どちらも無ければサンプル
   const createRainSources = useCallback(async (): Promise<string[]> => {
-    const current = toSavedEmoji(mode, frames, selectedFrame, TEMPO_OPTIONS[tempoIndex].delay, background);
+    const current = toRainEmoji(editor);
     const currentKey = current ? emojiKey(current) : null;
     const history = shuffle(loadEmojiHistory().filter((saved) => emojiKey(saved) !== currentKey));
     const picked = (current ? [current, ...history] : history).slice(0, MAX_RAIN_KINDS);
@@ -216,7 +197,7 @@ function App() {
     // 一部の描画に失敗しても、描けたものだけで降らせる
     const results = await Promise.allSettled(emojis.map((emoji) => renderSavedEmoji(emoji, CANVAS_SIZE)));
     return results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
-  }, [background, frames, mode, selectedFrame, tempoIndex]);
+  }, [editor]);
 
   const startEmojiRain = useCallback(async () => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -374,35 +355,19 @@ function App() {
   const fileExtension = mode === "image" ? "png" : "gif";
   const fileName = safeFileName(emojiName ?? nameSource, fileExtension);
 
-  const canDownload = mode === "gif"
-    ? frames.length >= 2 && frames.every((frame) => Boolean(frame.text.trim()))
-    : Boolean(text.trim());
+  const downloadEmoji = useMemo(() => toDownloadEmoji(editor), [editor]);
 
   const handleDownload = useCallback(async () => {
-    if (!canDownload || isDownloading) return false;
+    if (!downloadEmoji || isDownloading) return false;
     setIsDownloading(true);
     setDownloadError(null);
 
     try {
-      if (isMotionEffect(mode)) {
-        const frame = toSavedFrame(selectedFrame);
-        const blob = motionPreview?.blob ?? await renderAnimatedGif({
-          motion: mode, frame, backgroundColor, size: CANVAS_SIZE,
-        });
-        downloadBlob(blob, fileName);
-        trackEvent("download_motion_gif", { background, motion: mode });
-        addEmojiToHistory({ kind: mode, frame, background });
-        return true;
-      }
-
-      if (mode === "gif") {
+      if (downloadEmoji.kind === "gif") {
+        const { frames, frameDelay } = downloadEmoji;
         const blob = await renderAnimatedGif({
-          frames: frames.map((frame) => ({
-            text: frame.text,
-            fontFamily: FONTS[frame.fontIndex].value,
-            textColor: frame.textColor,
-          })),
-          frameDelay: TEMPO_OPTIONS[tempoIndex].delay,
+          frames,
+          frameDelay,
           backgroundColor,
           size: CANVAS_SIZE,
         });
@@ -410,18 +375,24 @@ function App() {
         trackEvent("download_gif", {
           background,
           frame_count: frames.length,
-          frame_delay: TEMPO_OPTIONS[tempoIndex].delay,
+          frame_delay: frameDelay,
         });
-        addEmojiToHistory({
-          kind: "gif",
-          frames: frames.map(toSavedFrame),
-          frameDelay: TEMPO_OPTIONS[tempoIndex].delay,
-          background,
-        });
+        addEmojiToHistory(downloadEmoji);
         return true;
       }
 
-      const displayFont = await loadRenderFont(FONTS[selectedFontIndex].value, CANVAS_SIZE, text);
+      if (isMotionEffect(downloadEmoji.kind)) {
+        const blob = motionPreview?.blob ?? await renderAnimatedGif({
+          motion: downloadEmoji.kind, frame: downloadEmoji.frame, backgroundColor, size: CANVAS_SIZE,
+        });
+        downloadBlob(blob, fileName);
+        trackEvent("download_motion_gif", { background, motion: downloadEmoji.kind });
+        addEmojiToHistory(downloadEmoji);
+        return true;
+      }
+
+      const { text, fontFamily, textColor } = downloadEmoji.frame;
+      const displayFont = await loadRenderFont(fontFamily, CANVAS_SIZE, text);
 
       const canvas = document.createElement("canvas");
       canvas.width = CANVAS_SIZE;
@@ -445,17 +416,17 @@ function App() {
         color_index: COLOR_OPTIONS.findIndex((color) => color.value === textColor),
         font_index: selectedFontIndex,
       });
-      addEmojiToHistory({ kind: "image", frame: toSavedFrame(selectedFrame), background });
+      addEmojiToHistory(downloadEmoji);
       return true;
     } catch (err) {
-      captureException(err, mode === "image" ? "download.png" : "download.gif");
+      captureException(err, downloadEmoji.kind === "image" ? "download.png" : "download.gif");
       setDownloadError("ダウンロードできませんでした。もう一度試してね");
       console.error(err);
       return false;
     } finally {
       setIsDownloading(false);
     }
-  }, [background, backgroundColor, motionPreview, canDownload, fileName, frames, isDownloading, mode, selectedFontIndex, selectedFrame, tempoIndex, text, textColor]);
+  }, [background, backgroundColor, motionPreview, downloadEmoji, fileName, isDownloading, selectedFontIndex]);
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
@@ -580,7 +551,7 @@ function App() {
                 key={mode}
                 mode={mode === "image" ? "image" : "gif"}
                 textColor={textColor}
-                canDownload={canDownload}
+                canDownload={downloadEmoji !== null}
                 isDownloading={isDownloading}
                 onDownload={handleDownload}
               />

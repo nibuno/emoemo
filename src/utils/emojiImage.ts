@@ -3,7 +3,7 @@ import { loadRenderFont } from "./loadRenderFont";
 import { renderTextToCanvas } from "./textRenderer";
 import { renderAnimatedGif } from "./gifRenderer";
 import type { EmojiImageOptions } from "../types";
-import type { SavedEmoji } from "../types/emojiRain";
+import type { SavedEmoji } from "../types/emoji";
 
 /** 絵文字を描き、PNG の data URL で返す */
 export async function renderEmojiDataUrl(options: EmojiImageOptions): Promise<string> {

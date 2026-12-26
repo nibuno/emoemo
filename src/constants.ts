@@ -5,6 +5,12 @@ export const CANVAS_SIZE = 128;
 /** GIF の最大コマ数。App.tsx の追加判定と GifFrames.tsx の表示で共有する */
 export const MAX_GIF_FRAMES = 6;
 
+export const TEMPO_OPTIONS = [
+  { label: "はやい", delay: 450 },
+  { label: "ふつう", delay: 1000 },
+  { label: "ゆっくり", delay: 1500 },
+] as const;
+
 export const BACKGROUND_COLORS = {
   white: "#ffffff",
   dark: "#1A1D21",

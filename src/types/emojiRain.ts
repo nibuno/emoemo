@@ -1,6 +1,3 @@
-import type { MotionEffect } from "../utils/textMotions";
-import type { BackgroundMode } from "./index";
-
 export interface EmojiDrop {
   id: number;
   /** emoemoで描いた絵文字画像（data URL） */
@@ -15,14 +12,3 @@ export interface EmojiDrop {
   /** 落ちる間の回転量（deg） */
   spin: number;
 }
-
-export interface SavedEmojiFrame {
-  text: string;
-  fontFamily: string;
-  textColor: string;
-}
-
-/** ダウンロードした絵文字の設定。画像はここから描き直す */
-export type SavedEmoji =
-  | { kind: "image" | MotionEffect; frame: SavedEmojiFrame; background?: BackgroundMode }
-  | { kind: "gif"; frames: SavedEmojiFrame[]; frameDelay: number; background?: BackgroundMode };

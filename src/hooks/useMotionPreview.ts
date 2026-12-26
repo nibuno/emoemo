@@ -1,12 +1,12 @@
 import type { MotionEffect } from "../utils/textMotions";
 import { useEffect, useMemo, useState } from "react";
 import { CANVAS_SIZE } from "../constants";
-import type { SavedEmojiFrame } from "../types/emojiRain";
+import type { EmojiFrame } from "../types/emoji";
 import { renderAnimatedGif } from "../utils/gifRenderer";
 
 interface PreviewRequest {
   motion: MotionEffect;
-  frame: SavedEmojiFrame;
+  frame: EmojiFrame;
   backgroundColor: string | null;
 }
 
@@ -18,7 +18,7 @@ interface MotionPreview {
 }
 
 /** Slack の本文とリアクションには保存時と同じ GIF を使う。 */
-export function useMotionPreview(motion: MotionEffect | null, frame: SavedEmojiFrame, backgroundColor: string | null) {
+export function useMotionPreview(motion: MotionEffect | null, frame: EmojiFrame, backgroundColor: string | null) {
   // 同じ選択へ戻った場合も、前回解放した URL を再表示しない。
   const request = useMemo(() => motion ? { motion, frame, backgroundColor } : null, [motion, frame, backgroundColor]);
   const [preview, setPreview] = useState<MotionPreview | null>(null);

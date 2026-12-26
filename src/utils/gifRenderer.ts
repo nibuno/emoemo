@@ -1,22 +1,17 @@
+import type { EmojiFrame } from "../types/emoji";
 import { loadRenderFont } from "./loadRenderFont";
 import { createMotionRenderer } from "./motionRenderer";
 import type { MotionEffect } from "./textMotions";
 import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import { renderTextToCanvas } from "./textRenderer";
 
-interface GifRenderFrame {
-  text: string;
-  fontFamily: string;
-  textColor: string;
-}
-
 type GifRenderOptions = {
   backgroundColor: string | null;
   size: number;
   signal?: AbortSignal;
 } & (
-  | { motion: MotionEffect; frame: GifRenderFrame; onPoster?: (url: string) => void }
-  | { motion?: never; frames: GifRenderFrame[]; frameDelay: number }
+  | { motion: MotionEffect; frame: EmojiFrame; onPoster?: (url: string) => void }
+  | { motion?: never; frames: EmojiFrame[]; frameDelay: number }
 );
 
 export async function renderAnimatedGif(options: GifRenderOptions): Promise<Blob> {
