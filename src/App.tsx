@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useReducer, useCallback, useEffect, useMemo, useRef } from "react";
 import "./App.css";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
@@ -15,6 +15,7 @@ import ModeSwitcher from "./components/ModeSwitcher";
 import DownloadButton from "./components/DownloadButton";
 import EmojiNameField from "./components/EmojiNameField";
 import EmojiRain from "./components/EmojiRain";
+import { createEditorState, editorReducer } from "./editor/editorReducer";
 import { toDownloadEmoji, toEmojiFrame, toRainEmoji } from "./editor/emoji";
 import { trackEvent } from "./utils/analytics";
 import { loadRenderFont } from "./utils/loadRenderFont";
@@ -27,23 +28,15 @@ import { loadBackground, saveBackground } from "./utils/backgroundPreference";
 import { safeFileName } from "./utils/fileName";
 import { emojiNameFromField } from "./utils/emojiName";
 import { useMotionPreview } from "./hooks/useMotionPreview";
-import { MOTION_PRESETS, isMotionEffect, type MotionEffect } from "./utils/textMotions";
+import { MOTION_PRESETS, isMotionEffect } from "./utils/textMotions";
 import { useEmojiName } from "./hooks/useEmojiName";
 import { useAutoStyle } from "./hooks/useAutoStyle";
 import { useGifPlayback } from "./hooks/useGifPlayback";
 import { useImageColumnHeight } from "./hooks/useImageColumnHeight";
-import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, MAX_GIF_FRAMES, TEMPO_OPTIONS } from "./constants";
+import { BACKGROUND_COLORS, CANVAS_SIZE, COLOR_OPTIONS, FONTS, TEMPO_OPTIONS } from "./constants";
 import type { BackgroundMode } from "./types";
-import type { GifFrame } from "./types/gif";
-import type { EditorState } from "./types/editor";
 import type { CreationMode, SavedEmoji } from "./types/emoji";
 import type { EmojiDrop } from "./types/emojiRain";
-
-const DEFAULT_GIF_FRAME: GifFrame = {
-  text: "",
-  textColor: "#000000",
-  fontIndex: 0,
-};
 
 const LOGO_ANIMATIONS: [Keyframe[], KeyframeAnimationOptions][] = [
   [
@@ -136,26 +129,14 @@ function downloadBlob(blob: Blob, fileName: string): void {
 }
 
 function App() {
-  const [creationMode, setCreationMode] = useState<CreationMode>("text");
-  const [motion, setMotion] = useState<MotionEffect>("bounce");
+  const [editor, dispatch] = useReducer(editorReducer, null, () => createEditorState(loadBackground()));
+  const { mode: creationMode, motion, frames, selectedIndex: selectedFrameIndex, tempoIndex, background } = editor;
   const mode = creationMode === "sequence" ? "gif" : creationMode === "motion" ? motion : "image";
   const { columnRef, imageColumnHeight, imageLayout } = useImageColumnHeight(creationMode === "text");
-  const [background, setBackground] = useState(() => loadBackground());
   const backgroundColor = BACKGROUND_COLORS[background];
-  const [frames, setFrames] = useState<GifFrame[]>([{ ...DEFAULT_GIF_FRAME }]);
-  const [selectedFrameIndex, setSelectedFrameIndex] = useState(0);
-  const [tempoIndex, setTempoIndex] = useState(1);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const editor = useMemo<EditorState>(() => ({
-    mode: creationMode,
-    motion,
-    frames,
-    selectedIndex: selectedFrameIndex,
-    tempoIndex,
-    background,
-  }), [creationMode, motion, frames, selectedFrameIndex, tempoIndex, background]);
-  const selectedFrame = frames[selectedFrameIndex] ?? frames[0] ?? DEFAULT_GIF_FRAME;
+  const selectedFrame = frames[selectedFrameIndex];
   const { text, textColor, fontIndex: selectedFontIndex } = selectedFrame;
   const gifPlayback = useGifPlayback(mode === "gif" ? frames.length : 1, TEMPO_OPTIONS[tempoIndex].delay);
   const shownFrame = mode === "gif" ? frames[gifPlayback.currentIndex] ?? selectedFrame : selectedFrame;
@@ -170,15 +151,14 @@ function App() {
   );
   const {
     suggest,
-    status: autoStyleStatus,
     error: autoStyleError,
     reason: autoStyleReason,
-    reset: resetAutoStyle,
-  } = useAutoStyle();
+    clearMessage: clearAutoStyleMessage,
+  } = useAutoStyle(editor.pendingSuggestion, dispatch);
 
   useEffect(() => {
-    resetAutoStyle();
-  }, [selectedFrameIndex, text, resetAutoStyle]);
+    clearAutoStyleMessage();
+  }, [selectedFrameIndex, text, clearAutoStyleMessage]);
   const logoRef = useRef<HTMLButtonElement>(null);
   const animIndexRef = useRef(0);
   const clickCountRef = useRef(0);
@@ -261,39 +241,20 @@ function App() {
     if (!text.trim()) return;
     const result = await suggest(text, creationMode === "motion");
     if (!result) return;
-    if (result.motion) setMotion(result.motion);
     trackEvent("auto_style_used", {
       font_index: result.fontIndex, color_index: result.colorIndex,
       ...(result.motion && { motion_applied: true }),
     });
-    setFrames((current) => current.map((frame, index) => (
-      index === selectedFrameIndex
-        ? {
-            ...frame,
-            textColor: COLOR_OPTIONS[result.colorIndex].value,
-            fontIndex: result.fontIndex,
-          }
-        : frame
-    )));
-  }, [creationMode, selectedFrameIndex, text, suggest]);
+  }, [creationMode, text, suggest]);
 
   const handleModeChange = useCallback((nextMode: CreationMode) => {
-    resetAutoStyle();
+    clearAutoStyleMessage();
     if (nextMode === "motion" && creationMode !== "motion") trackEvent("motion_open", {});
-    setCreationMode(nextMode);
-    setSelectedFrameIndex(0);
-    if (nextMode === "sequence") {
-      setFrames((current) => current.length >= 2
-        ? current
-        : [...current, { ...current[0], text: "" }]
-      );
-    }
-  }, [creationMode, resetAutoStyle]);
+    dispatch({ type: "changeMode", mode: nextMode });
+  }, [creationMode, clearAutoStyleMessage]);
 
   const handleFrameTextChange = useCallback((index: number, nextText: string) => {
-    setFrames((current) => current.map((frame, frameIndex) => (
-      frameIndex === index ? { ...frame, text: nextText } : frame
-    )));
+    dispatch({ type: "changeText", index, text: nextText });
   }, []);
 
   const handleTextChange = useCallback((nextText: string) => {
@@ -301,44 +262,26 @@ function App() {
   }, [handleFrameTextChange, selectedFrameIndex]);
 
   const handleColorChange = useCallback((nextColor: string) => {
-    if (autoStyleStatus === "loading") resetAutoStyle();
-    setFrames((current) => current.map((frame, index) => (
-      index === selectedFrameIndex ? { ...frame, textColor: nextColor } : frame
-    )));
-  }, [autoStyleStatus, resetAutoStyle, selectedFrameIndex]);
+    dispatch({ type: "changeColor", textColor: nextColor });
+  }, []);
 
   const handleBackgroundChange = useCallback((nextBackground: BackgroundMode) => {
-    setBackground(nextBackground);
+    dispatch({ type: "changeBackground", background: nextBackground });
     saveBackground(nextBackground);
   }, []);
 
   const handleFontSelect = useCallback((nextFontIndex: number) => {
-    if (autoStyleStatus === "loading") resetAutoStyle();
-    if (nextFontIndex === selectedFontIndex) return;
-    trackEvent("font_changed", { font_index: nextFontIndex });
-    setFrames((current) => current.map((frame, index) => (
-      index === selectedFrameIndex ? { ...frame, fontIndex: nextFontIndex } : frame
-    )));
-  }, [autoStyleStatus, resetAutoStyle, selectedFontIndex, selectedFrameIndex]);
+    dispatch({ type: "changeFont", fontIndex: nextFontIndex });
+    if (nextFontIndex !== selectedFontIndex) trackEvent("font_changed", { font_index: nextFontIndex });
+  }, [selectedFontIndex]);
 
   const handleAddFrame = useCallback(() => {
-    if (frames.length >= MAX_GIF_FRAMES) return;
-    const previousFrame = frames[frames.length - 1] ?? DEFAULT_GIF_FRAME;
-    setFrames([...frames, { ...previousFrame, text: "" }]);
-    setSelectedFrameIndex(frames.length);
-  }, [frames]);
+    dispatch({ type: "addFrame" });
+  }, []);
 
   const handleDeleteFrame = useCallback((index: number) => {
-    if (frames.length <= 2) return;
-    if (autoStyleStatus === "loading") resetAutoStyle();
-    const next = frames.filter((_, frameIndex) => frameIndex !== index);
-    setFrames(next);
-    if (selectedFrameIndex === index) {
-      setSelectedFrameIndex(Math.min(index, next.length - 1));
-    } else if (selectedFrameIndex > index) {
-      setSelectedFrameIndex(selectedFrameIndex - 1);
-    }
-  }, [autoStyleStatus, resetAutoStyle, frames, selectedFrameIndex]);
+    dispatch({ type: "deleteFrame", index });
+  }, []);
 
   // コマ送りは1コマ目の文字から名前を作る
   const nameSource = mode === "gif" ? frames[0]?.text ?? "" : text;
@@ -450,7 +393,7 @@ function App() {
               <GifFrames
                 frames={frames}
                 selectedIndex={selectedFrameIndex}
-                onSelect={setSelectedFrameIndex}
+                onSelect={(index) => dispatch({ type: "selectFrame", index })}
                 onTextChange={handleFrameTextChange}
                 onAdd={handleAddFrame}
                 onDelete={handleDeleteFrame}
@@ -460,7 +403,7 @@ function App() {
                 onTogglePlaying={gifPlayback.togglePlaying}
                 tempoOptions={TEMPO_OPTIONS}
                 tempoIndex={tempoIndex}
-                onTempoChange={setTempoIndex}
+                onTempoChange={(tempoIndex) => dispatch({ type: "changeTempo", tempoIndex })}
                 currentIndex={gifPlayback.currentIndex}
                 frameCount={frames.length}
               />
@@ -471,7 +414,7 @@ function App() {
             text={text}
             onTextChange={handleTextChange}
             onSurprise={() => void handleSurprise()}
-            surpriseLoading={autoStyleStatus === "loading"}
+            surpriseLoading={editor.pendingSuggestion !== null}
             surpriseError={autoStyleError}
             surpriseReason={autoStyleReason}
             showTextInput={imageLayout || creationMode === "motion"}
@@ -482,8 +425,8 @@ function App() {
                 backgroundColor={backgroundColor}
                 motion={motion}
                 onChange={(nextMotion) => {
-                  resetAutoStyle();
-                  setMotion(nextMotion);
+                  clearAutoStyleMessage();
+                  dispatch({ type: "changeMotion", motion: nextMotion });
                 }}
                 playing={gifPlayback.isPlaying}
                 onTogglePlaying={gifPlayback.togglePlaying}
