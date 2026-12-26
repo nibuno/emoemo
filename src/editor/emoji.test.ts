@@ -17,6 +17,7 @@ const sequence: EditorState = {
   selectedIndex: 1,
   tempoIndex: 0,
   background: "dark",
+  pendingSuggestion: null,
 };
 
 describe.each([

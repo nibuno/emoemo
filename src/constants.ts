@@ -2,7 +2,7 @@ import type { BackgroundMode } from "./types";
 
 export const CANVAS_SIZE = 128;
 
-/** GIF の最大コマ数。App.tsx の追加判定と GifFrames.tsx の表示で共有する */
+/** GIF の最大コマ数。editorReducer の追加判定と GifFrames.tsx の表示で共有する */
 export const MAX_GIF_FRAMES = 6;
 
 export const TEMPO_OPTIONS = [
