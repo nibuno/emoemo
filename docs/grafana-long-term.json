@@ -1,0 +1,758 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_D1",
+      "label": "Cloudflare D1",
+      "type": "datasource",
+      "pluginId": "yesoreyeram-infinity-datasource",
+      "pluginName": "Infinity"
+    },
+    {
+      "name": "VAR_CF_ACCOUNT_ID",
+      "label": "Cloudflare のアカウント ID",
+      "type": "constant",
+      "value": "",
+      "description": ""
+    },
+    {
+      "name": "VAR_D1_DATABASE_ID",
+      "label": "D1 のデータベース ID",
+      "type": "constant",
+      "value": "",
+      "description": ""
+    }
+  ],
+  "uid": "emoemo-long-term",
+  "title": "emoemo の長期推移",
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "utc",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "cf_account_id",
+        "label": "Cloudflare のアカウント ID",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_CF_ACCOUNT_ID}",
+        "skipUrlSync": true
+      },
+      {
+        "name": "d1_database_id",
+        "label": "D1 のデータベース ID",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_D1_DATABASE_ID}",
+        "skipUrlSync": true
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "最終集計日",
+      "description": "表示期間にかかわらず、取り込みが済んだ最後の日を表示します。毎日 01:17 UTC の集計後は、どちらも UTC の前日になります。",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_D1}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_D1}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/d1/database/${d1_database_id}/query",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"sql\": \"WITH sources(source) AS (VALUES ('events'), ('visits'))\\nSELECT source, COALESCE(through_day, '未集計') AS through_day\\nFROM sources LEFT JOIN rollup_status USING (source)\\nORDER BY source\"}"
+          },
+          "root_selector": "result.0.results",
+          "columns": [
+            {
+              "selector": "source",
+              "text": "集計対象",
+              "type": "string"
+            },
+            {
+              "selector": "through_day",
+              "text": "最終集計日（UTC）",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "集計対象"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "events": {
+                        "text": "操作イベント"
+                      },
+                      "visits": {
+                        "text": "訪問数・ページビュー"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "集計対象": 0,
+              "最終集計日（UTC）": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "月ごとの訪問数・ページビュー",
+      "description": "月の途中なら、選んだ期間のうち集計済みの日だけを合計します。データがない月は表示しません。",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_D1}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_D1}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/d1/database/${d1_database_id}/query",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"sql\": \"SELECT strftime('%Y-%m-01T00:00:00Z', day) AS month,\\n       SUM(visits) AS visits, SUM(page_views) AS page_views\\nFROM daily_visits\\nWHERE day >= date(?1) AND day <= date(?2)\\nGROUP BY month\\nORDER BY month\", \"params\": [\"${__from:date:iso}\", \"${__to:date:iso}\"]}"
+          },
+          "root_selector": "result.0.results",
+          "columns": [
+            {
+              "selector": "month",
+              "text": "月",
+              "type": "timestamp"
+            },
+            {
+              "selector": "visits",
+              "text": "訪問数",
+              "type": "number"
+            },
+            {
+              "selector": "page_views",
+              "text": "ページビュー",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "月"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "訪問数"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ページビュー"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "月",
+        "orientation": "vertical",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "月": 0,
+              "訪問数": 1,
+              "ページビュー": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "月ごとの操作イベント数",
+      "description": "受理した7種類の操作をイベント別に数えます。月の途中なら、選んだ期間のうち集計済みの日だけを合計します。データがない月は表示しません。",
+      "type": "barchart",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_D1}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_D1}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/d1/database/${d1_database_id}/query",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"sql\": \"SELECT strftime('%Y-%m-01T00:00:00Z', day) AS month,\\n       SUM(CASE WHEN event = 'page_open' THEN total ELSE 0 END) AS page_open,\\n       SUM(CASE WHEN event = 'motion_open' THEN total ELSE 0 END) AS motion_open,\\n       SUM(CASE WHEN event = 'download_png' THEN total ELSE 0 END) AS download_png,\\n       SUM(CASE WHEN event = 'download_gif' THEN total ELSE 0 END) AS download_gif,\\n       SUM(CASE WHEN event = 'download_motion_gif' THEN total ELSE 0 END) AS download_motion_gif,\\n       SUM(CASE WHEN event = 'auto_style_used' THEN total ELSE 0 END) AS auto_style_used,\\n       SUM(CASE WHEN event = 'font_changed' THEN total ELSE 0 END) AS font_changed\\nFROM daily_events\\nWHERE day >= date(?1) AND day <= date(?2)\\n  AND event IN ('page_open', 'motion_open', 'download_png', 'download_gif', 'download_motion_gif', 'auto_style_used', 'font_changed')\\nGROUP BY month\\nORDER BY month\", \"params\": [\"${__from:date:iso}\", \"${__to:date:iso}\"]}"
+          },
+          "root_selector": "result.0.results",
+          "columns": [
+            {
+              "selector": "month",
+              "text": "月",
+              "type": "timestamp"
+            },
+            {
+              "selector": "page_open",
+              "text": "ページを開いた",
+              "type": "number"
+            },
+            {
+              "selector": "motion_open",
+              "text": "動く文字を開いた",
+              "type": "number"
+            },
+            {
+              "selector": "download_png",
+              "text": "PNGを保存",
+              "type": "number"
+            },
+            {
+              "selector": "download_gif",
+              "text": "コマ送りGIFを保存",
+              "type": "number"
+            },
+            {
+              "selector": "download_motion_gif",
+              "text": "動く文字GIFを保存",
+              "type": "number"
+            },
+            {
+              "selector": "auto_style_used",
+              "text": "おまかせを適用",
+              "type": "number"
+            },
+            {
+              "selector": "font_changed",
+              "text": "フォントを変更",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "月"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "月",
+        "orientation": "vertical",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi"
+        },
+        "showValue": "never"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "月": 0,
+              "ページを開いた": 1,
+              "動く文字を開いた": 2,
+              "PNGを保存": 3,
+              "コマ送りGIFを保存": 4,
+              "動く文字GIFを保存": 5,
+              "おまかせを適用": 6,
+              "フォントを変更": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "日別の訪問数・ページビュー",
+      "description": "UTC の日付で区切ります。データがない日は0件として扱いません。",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_D1}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_D1}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/d1/database/${d1_database_id}/query",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"sql\": \"SELECT day || 'T00:00:00Z' AS time, visits, page_views\\nFROM daily_visits\\nWHERE day >= date(?1) AND day <= date(?2)\\nORDER BY day\", \"params\": [\"${__from:date:iso}\", \"${__to:date:iso}\"]}"
+          },
+          "root_selector": "result.0.results",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "日付",
+              "type": "timestamp"
+            },
+            {
+              "selector": "visits",
+              "text": "訪問数",
+              "type": "number"
+            },
+            {
+              "selector": "page_views",
+              "text": "ページビュー",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": 129600000,
+            "showPoints": "always",
+            "pointSize": 3
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "訪問数"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ページビュー"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "日付": 0,
+              "訪問数": 1,
+              "ページビュー": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "日別のダウンロード数",
+      "description": "UTC の日付で区切り、ダウンロードの記録がある日だけを表示します。",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_D1}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_D1}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/d1/database/${d1_database_id}/query",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"sql\": \"SELECT day || 'T00:00:00Z' AS time,\\n       SUM(CASE WHEN event = 'download_png' THEN total ELSE 0 END) AS download_png,\\n       SUM(CASE WHEN event = 'download_gif' THEN total ELSE 0 END) AS download_gif,\\n       SUM(CASE WHEN event = 'download_motion_gif' THEN total ELSE 0 END) AS download_motion_gif\\nFROM daily_events\\nWHERE day >= date(?1) AND day <= date(?2)\\n  AND event IN ('download_png', 'download_gif', 'download_motion_gif')\\nGROUP BY day\\nORDER BY day\", \"params\": [\"${__from:date:iso}\", \"${__to:date:iso}\"]}"
+          },
+          "root_selector": "result.0.results",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "日付",
+              "type": "timestamp"
+            },
+            {
+              "selector": "download_png",
+              "text": "PNG",
+              "type": "number"
+            },
+            {
+              "selector": "download_gif",
+              "text": "コマ送りGIF",
+              "type": "number"
+            },
+            {
+              "selector": "download_motion_gif",
+              "text": "動く文字GIF",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": 129600000,
+            "showPoints": "always",
+            "pointSize": 3
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PNG"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "コマ送りGIF"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "動く文字GIF"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "日付": 0,
+              "PNG": 1,
+              "コマ送りGIF": 2,
+              "動く文字GIF": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "保存した文字色の内訳（PNG）",
+      "description": "選んだ期間に保存した PNG を文字色ごとに数えます。",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_D1}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${DS_D1}"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/d1/database/${d1_database_id}/query",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"sql\": \"SELECT double1 AS color_index, SUM(total) AS total\\nFROM daily_events\\nWHERE day >= date(?1) AND day <= date(?2) AND event = 'download_png'\\nGROUP BY double1\\nORDER BY total DESC, color_index\", \"params\": [\"${__from:date:iso}\", \"${__to:date:iso}\"]}"
+          },
+          "root_selector": "result.0.results",
+          "columns": [
+            {
+              "selector": "color_index",
+              "text": "文字色",
+              "type": "number"
+            },
+            {
+              "selector": "total",
+              "text": "保存回数",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "文字色"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "黒"
+                      },
+                      "1": {
+                        "text": "赤"
+                      },
+                      "2": {
+                        "text": "山吹"
+                      },
+                      "3": {
+                        "text": "黄緑"
+                      },
+                      "4": {
+                        "text": "緑"
+                      },
+                      "5": {
+                        "text": "水色"
+                      },
+                      "6": {
+                        "text": "青"
+                      },
+                      "7": {
+                        "text": "紫"
+                      },
+                      "8": {
+                        "text": "ピンク"
+                      },
+                      "9": {
+                        "text": "オレンジ"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "文字色": 0,
+              "保存回数": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
