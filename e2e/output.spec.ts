@@ -568,3 +568,50 @@ test("おまかせの応答待ちに手で選んだ動きは上書きされな�
   await cancelled;
   await expect(choice).toHaveAttribute("aria-pressed", "true");
 });
+
+async function expectSuggestionCancelledByClick(page: Page, button: Locator) {
+  const pending = new Promise<Route>(resolve => {
+    void page.route("**/suggest", resolve);
+  });
+  await page.getByRole("button", { name: "AIにおまかせ" }).click();
+  const route = await pending;
+  const cancelled = page.waitForEvent("requestfailed", req => req.url().endsWith("/suggest"));
+  await button.click();
+  await route.fulfill({ json: { colorIndex: 4, fontIndex: 1 } });
+  await cancelled;
+}
+
+for (const [kind, name] of [["文字色", "赤"], ["フォント", "明朝体"], ["選択済みのフォント", "ゴシック"]]) {
+  test(`おまかせの応答待ちに手で選んだ${kind}は上書きされない`, async ({ page }) => {
+    await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("ありがとう");
+    const choice = page.getByRole("button", { name, exact: true });
+    if (kind === "選択済みのフォント") await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expectSuggestionCancelledByClick(page, choice);
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+  });
+}
+
+test("おまかせの応答待ちに対象のコマを削除しても同じ文字の隣のコマに提案が付かない", async ({ page }) => {
+  await fillFrames(page, ["A", "B", "B"]);
+  await page.getByRole("button", { name: "赤", exact: true }).click();
+  await page.getByRole("textbox", { name: "2コマ目のテキスト" }).focus();
+  await expectSuggestionCancelledByClick(page, page.getByRole("button", { name: "2コマ目を削除" }));
+  expect(await frameTexts(page)).toEqual(["A", "B"]);
+  await expect(page.getByRole("button", { name: "赤", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("おまかせの提案が届いた後に文字色やフォントを変えても理由が残る", async ({ page }) => {
+  await page.route("**/suggest", route => route.fulfill({
+    json: { colorIndex: 4, fontIndex: 1, reason: "やさしい緑と丸い文字" },
+  }));
+  await page.getByRole("textbox", { name: "テキスト", exact: true }).fill("ありがとう");
+  await page.getByRole("button", { name: "AIにおまかせ" }).click();
+  const reason = page.getByText("やさしい緑と丸い文字");
+  await expect(reason).toBeVisible();
+  for (const name of ["赤", "明朝体"]) {
+    const choice = page.getByRole("button", { name, exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(reason).toBeVisible();
+  }
+});
